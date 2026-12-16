@@ -101,6 +101,151 @@ class PluginMetadataTest {
         assertTrue(PluginMetadata.readQuietly(jar).isEmpty());
     }
 
+    @Test
+    void readsFabricModMetadataAndDependencies(@TempDir Path dir) throws IOException {
+        Path jar = jar(dir, Map.of("fabric.mod.json", """
+                {
+                  "schemaVersion": 1,
+                  "id": "lithium",
+                  "version": "0.15.3",
+                  "name": "Lithium",
+                  "depends": {
+                    "minecraft": ">=1.21",
+                    "fabricloader": ">=0.16",
+                    "fabric-api": "*"
+                  },
+                  "recommends": {"sodium": "*"}
+                }
+                """));
+
+        PluginMetadata metadata = PluginMetadata.read(jar);
+
+        assertEquals("fabric.mod.json", metadata.format());
+        assertEquals("lithium", metadata.id());
+        assertEquals("mod", metadata.kind());
+        assertTrue(metadata.isMod());
+        assertEquals("Lithium", metadata.name());
+        assertEquals("0.15.3", metadata.version());
+        assertEquals("fabric", metadata.loader());
+        assertEquals(java.util.List.of("minecraft", "fabricloader", "fabric-api"), metadata.depend());
+        assertEquals(java.util.List.of("sodium"), metadata.softdepend());
+        assertTrue(PluginMetadata.platformDependency("minecraft"));
+        assertTrue(PluginMetadata.platformDependency("fabricloader"));
+    }
+
+    @Test
+    void readsQuiltModMetadata(@TempDir Path dir) throws IOException {
+        Path jar = jar(dir, Map.of("quilt.mod.json", """
+                {
+                  "schema_version": 1,
+                  "quilt_loader": {
+                    "id": "examplemod",
+                    "version": "1.2.3",
+                    "metadata": {"name": "Example Mod"},
+                    "dependencies": [
+                      {"id": "quilt_loader", "versions": ">=0.19"},
+                      {"id": "minecraft", "versions": ">=1.21"},
+                      {"id": "optionalmod", "versions": "*", "optional": true}
+                    ]
+                  }
+                }
+                """));
+
+        PluginMetadata metadata = PluginMetadata.read(jar);
+
+        assertEquals("quilt.mod.json", metadata.format());
+        assertEquals("examplemod", metadata.id());
+        assertEquals("Example Mod", metadata.name());
+        assertEquals("1.2.3", metadata.version());
+        assertEquals(java.util.List.of("quilt_loader", "minecraft"), metadata.depend());
+        assertEquals(java.util.List.of("optionalmod"), metadata.softdepend());
+    }
+
+    @Test
+    void readsForgeModsToml(@TempDir Path dir) throws IOException {
+        Path jar = jar(dir, Map.of("META-INF/mods.toml", """
+                modLoader="javafml"
+                loaderVersion="[47,)"
+                license="MIT"
+
+                [[mods]]
+                modId="examplemod"
+                version="1.0.0"
+                displayName="Example Mod"
+
+                [[dependencies.examplemod]]
+                modId="forge"
+                mandatory=true
+                versionRange="[47,)"
+                ordering="NONE"
+                side="BOTH"
+
+                [[dependencies.examplemod]]
+                modId="minecraft"
+                mandatory=true
+                versionRange="[1.21,1.22)"
+                ordering="NONE"
+                side="BOTH"
+
+                [[dependencies.examplemod]]
+                modId="optionalmod"
+                mandatory=false
+                versionRange="[1.0,)"
+                ordering="NONE"
+                side="BOTH"
+                """));
+
+        PluginMetadata metadata = PluginMetadata.read(jar);
+
+        assertEquals("META-INF/mods.toml", metadata.format());
+        assertEquals("examplemod", metadata.id());
+        assertEquals("mod", metadata.kind());
+        assertEquals("Example Mod", metadata.name());
+        assertEquals("1.0.0", metadata.version());
+        assertEquals("javafml", metadata.loader());
+        assertEquals(java.util.List.of("forge", "minecraft"), metadata.depend());
+        assertEquals(java.util.List.of("optionalmod"), metadata.softdepend());
+    }
+
+    @Test
+    void readsNeoForgeModsToml(@TempDir Path dir) throws IOException {
+        Path jar = jar(dir, Map.of("META-INF/neoforge.mods.toml", """
+                modLoader="javafml"
+                loaderVersion="[4,)"
+                license="MIT"
+
+                [[mods]]
+                modId="neomod"
+                version="2.0.0"
+                displayName="Neo Mod"
+
+                [[dependencies.neomod]]
+                modId="neoforge"
+                type="required"
+                versionRange="[4,)"
+                ordering="NONE"
+                side="BOTH"
+                """));
+
+        PluginMetadata metadata = PluginMetadata.read(jar);
+
+        assertEquals("META-INF/neoforge.mods.toml", metadata.format());
+        assertEquals("neomod", metadata.id());
+        assertEquals("Neo Mod", metadata.name());
+        assertEquals("2.0.0", metadata.version());
+        assertEquals(java.util.List.of("neoforge"), metadata.depend());
+    }
+
+    @Test
+    void pluginKindStaysPlugin(@TempDir Path dir) throws IOException {
+        Path jar = jar(dir, Map.of("plugin.yml", "name: Vault\nversion: 1.0\nmain: a.V\n"));
+
+        PluginMetadata metadata = PluginMetadata.read(jar);
+
+        assertEquals("plugin", metadata.kind());
+        assertEquals(false, metadata.isMod());
+    }
+
     private static Path jar(Path dir, Map<String, String> entries) throws IOException {
         Path jar = dir.resolve("plugin.jar");
         try (ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(jar))) {

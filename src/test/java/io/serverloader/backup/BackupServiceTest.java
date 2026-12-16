@@ -178,6 +178,105 @@ class BackupServiceTest {
     }
 
     @Test
+    void restoreWorldReplacesOnlyThatWorldAndKeepsOthers(@TempDir Path temp) throws IOException {
+        makeServer(temp);
+        Files.createDirectories(dir.resolve("world_nether"));
+        Files.writeString(dir.resolve("world_nether/level.dat"), "nether");
+        BackupService service = new BackupService(home);
+        Worlds.World world = Worlds.find(entry, "world");
+        BackupService.CreateResult backup = service.createWorld(entry, world, 5, null);
+
+        Files.writeString(dir.resolve("world/level.dat"), "corrupted");
+        Files.delete(dir.resolve("world/region/r.0.0.mca"));
+        Files.writeString(dir.resolve("world/junk"), "junk");
+
+        BackupService.WorldRestoreResult result = service.restoreWorld(entry, world,
+                backup.summary().archive(), null);
+
+        assertEquals("before", Files.readString(dir.resolve("world/level.dat")));
+        assertEquals("region", Files.readString(dir.resolve("world/region/r.0.0.mca")));
+        assertFalse(Files.exists(dir.resolve("world/junk")));
+        assertEquals("nether", Files.readString(dir.resolve("world_nether/level.dat")));
+        assertTrue(Files.isRegularFile(result.preRestore()),
+                "текущий мир сохранён отдельным архивом");
+        assertEquals(2, result.files());
+        assertEquals(List.of("surv"), listing(dir.getParent()), "временных папок не осталось");
+    }
+
+    @Test
+    void worldBackupKeepTrimsOldestArchives(@TempDir Path temp) throws IOException {
+        makeServer(temp);
+        BackupService service = new BackupService(home);
+        Worlds.World world = Worlds.find(entry, "world");
+
+        for (int i = 0; i < 6; i++) {
+            service.createWorld(entry, world, 2, null);
+        }
+
+        assertEquals(2, listing(service.worldBackupsDir("surv", world.name())).size());
+        assertTrue(service.list("surv").isEmpty(), "серверные бэкапы не затрагиваются");
+    }
+
+    @Test
+    void restoreWorldRefusesArchiveFromAnotherKindOfBackup(@TempDir Path temp) throws IOException {
+        makeServer(temp);
+        BackupService service = new BackupService(home);
+        Worlds.World world = Worlds.find(entry, "world");
+        BackupService.CreateResult whole = service.create(entry, 5, null);
+
+        ServerLoaderException error = assertThrows(ServerLoaderException.class,
+                () -> service.restoreWorld(entry, world, whole.summary().archive(), null));
+
+        assertTrue(error.getMessage().contains("не является бэкапом мира")
+                || error.getMessage().contains("манифесте"));
+        assertEquals("before", Files.readString(dir.resolve("world/level.dat")));
+    }
+
+    @Test
+    void restoreWorldRefusesBrokenArchive(@TempDir Path temp) throws IOException {
+        makeServer(temp);
+        BackupService service = new BackupService(home);
+        Worlds.World world = Worlds.find(entry, "world");
+        Path broken = temp.resolve("broken.zip");
+        Files.writeString(broken, "not a zip");
+
+        ServerLoaderException error = assertThrows(ServerLoaderException.class,
+                () -> service.restoreWorld(entry, world, broken, null));
+        assertTrue(error.getMessage().contains(BackupManifest.FILE_NAME));
+        assertEquals("before", Files.readString(dir.resolve("world/level.dat")));
+    }
+
+    @Test
+    void restoreWorldRefusesRunningServer(@TempDir Path temp) throws Exception {
+        makeServer(temp);
+        BackupService service = new BackupService(home);
+        Worlds.World world = Worlds.find(entry, "world");
+        BackupService.CreateResult backup = service.createWorld(entry, world, 5, null);
+
+        boolean windows = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("win");
+        Path java = Path.of(System.getProperty("java.home"), "bin", windows ? "java.exe" : "java");
+        Path classes = Path.of(SleepMain.class.getProtectionDomain().getCodeSource()
+                .getLocation().toURI());
+        Process process = new ProcessBuilder(java.toString(),
+                "-Dserverloader.test.dir=" + dir.toAbsolutePath(),
+                "-cp", classes.toString(),
+                SleepMain.class.getName(), "20000").start();
+        try {
+            String command = process.info().commandLine().orElse("");
+            new RunningInfo(process.pid(), "default", "server.jar", Instant.now(), command)
+                    .write(ServerLayout.of(dir));
+
+            ServerLoaderException error = assertThrows(ServerLoaderException.class,
+                    () -> service.restoreWorld(entry, world, backup.summary().archive(), null));
+            assertTrue(error.getMessage().contains("запущен"));
+        } finally {
+            process.destroyForcibly();
+            process.waitFor();
+            RunningInfo.clear(ServerLayout.of(dir));
+        }
+    }
+
+    @Test
     void worldBackupContainsOnlyThatWorldAndStaysOutOfServerBackups(@TempDir Path temp)
             throws IOException {
         makeServer(temp);

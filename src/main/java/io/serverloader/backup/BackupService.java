@@ -57,6 +57,10 @@ public final class BackupService {
     public record RestoreResult(BackupManifest manifest, Path preRestore, int files, long bytes) {
     }
 
+    public record WorldRestoreResult(BackupManifest manifest, Path preRestore, Path world,
+                                     int files, long bytes) {
+    }
+
     private final ServerLoaderHome home;
 
     public BackupService(ServerLoaderHome home) {
@@ -232,6 +236,148 @@ public final class BackupService {
                     + ": " + e.getMessage(), e);
         }
         return new RestoreResult(backup, previous.summary().archive(), backup.files(), backup.bytes());
+    }
+
+    /** Восстановление одного мира: текущий мир сохраняется отдельным архивом перед подменой. */
+    public WorldRestoreResult restoreWorld(ServerRegistry.Entry entry, Worlds.World world,
+                                           Path archive, Progress progress) {
+        ServerLayout layout = entry.layout();
+        if (ProcessControl.isRunning(layout)) {
+            throw new ServerLoaderException("Сервер " + entry.name() + " запущен — остановите его перед"
+                    + " восстановлением мира (serverloader stop " + entry.name() + ")");
+        }
+        if (!Files.isRegularFile(archive)) {
+            throw new ServerLoaderException("Файл бэкапа не найден: " + archive);
+        }
+        BackupManifest backup = readManifest(archive);
+        if (backup == null) {
+            throw new ServerLoaderException("В архиве нет " + BackupManifest.FILE_NAME + ": " + archive);
+        }
+        Path root = layout.dir().toAbsolutePath().normalize();
+        Path worldDir = world.dir().toAbsolutePath().normalize();
+        if (!worldDir.startsWith(root)) {
+            throw new ServerLoaderException("Мир " + world.name() + " вне папки сервера");
+        }
+        if (Files.isSymbolicLink(worldDir)) {
+            throw new ServerLoaderException("Мир " + world.name() + " — символическая ссылка;"
+                    + " восстановление не поддерживается");
+        }
+        Path parent = worldDir.getParent();
+        if (parent == null) {
+            throw new ServerLoaderException("Не удалось получить родительскую папку " + worldDir);
+        }
+        String stamp = STAMP.format(Instant.now());
+        Path temp = parent.resolve("." + worldDir.getFileName() + ".restore-" + stamp
+                + "-" + System.nanoTime());
+        try {
+            extractWorld(archive, temp, world, backup, progress);
+        } catch (IOException e) {
+            deleteTreeQuietly(temp);
+            throw new ServerLoaderException("Не удалось развернуть мир " + world.name()
+                    + " из " + archive + ": " + e.getMessage(), e);
+        }
+        CreateResult previous;
+        try {
+            previous = createWorld(entry, world, 0, null);
+        } catch (RuntimeException e) {
+            deleteTreeQuietly(temp);
+            throw new ServerLoaderException("Мир не изменён: не удалось сохранить текущую версию: "
+                    + e.getMessage(), e);
+        }
+        Path old = parent.resolve("." + worldDir.getFileName() + ".old-" + stamp);
+        try {
+            AtomicFiles.move(worldDir, old);
+            AtomicFiles.move(temp, worldDir);
+        } catch (IOException e) {
+            try {
+                if (!Files.exists(worldDir) && Files.isDirectory(old)) {
+                    AtomicFiles.move(old, worldDir);
+                }
+            } catch (IOException ignored) {
+                // ниже сообщаем исходную ошибку
+            }
+            deleteTreeQuietly(temp);
+            throw new ServerLoaderException("Не удалось подменить папку мира " + worldDir + ": "
+                    + e.getMessage() + "\nБэкап перед подменой: "
+                    + previous.summary().archive(), e);
+        }
+        try {
+            deleteTree(old);
+        } catch (IOException e) {
+            throw new ServerLoaderException("Мир " + world.name() + " восстановлен, но не удалось"
+                    + " убрать старую папку " + old + ": " + e.getMessage(), e);
+        }
+        return new WorldRestoreResult(backup, previous.summary().archive(), worldDir,
+                backup.files(), backup.bytes());
+    }
+
+    private void extractWorld(Path archive, Path temp, Worlds.World world, BackupManifest manifest,
+                              Progress progress) throws IOException {
+        String prefix = world.name().replace('\\', '/') + "/";
+        MessageDigest digest = sha256();
+        long bytes = 0;
+        int files = 0;
+        boolean levelDat = false;
+        Files.createDirectories(temp);
+        byte[] buffer = new byte[BUFFER];
+        try (ZipFile zip = new ZipFile(archive.toFile())) {
+            var entries = zip.entries();
+            while (entries.hasMoreElements()) {
+                ZipEntry entry = entries.nextElement();
+                String name = entry.getName();
+                if (entry.isDirectory() || name.equals(BackupManifest.FILE_NAME)
+                        || !name.startsWith(prefix)) {
+                    continue;
+                }
+                relativeEntry(name);
+                String relative = name.substring(prefix.length());
+                if (relative.equals("level.dat")) {
+                    levelDat = true;
+                }
+                Path target = temp.resolve(relative).normalize();
+                if (!target.startsWith(temp)) {
+                    throw new IOException("путь в архиве выходит из папки мира: " + name);
+                }
+                Files.createDirectories(target.getParent());
+                digest.update(name.getBytes(StandardCharsets.UTF_8));
+                digest.update((byte) 0);
+                long since = System.nanoTime();
+                try (InputStream in = zip.getInputStream(entry);
+                     OutputStream out = Files.newOutputStream(target)) {
+                    int read;
+                    while ((read = in.read(buffer)) > 0) {
+                        out.write(buffer, 0, read);
+                        digest.update(buffer, 0, read);
+                        bytes += read;
+                        if (progress != null && System.nanoTime() - since > 200_000_000L) {
+                            progress.onProgress(bytes, manifest.bytes());
+                            since = System.nanoTime();
+                        }
+                    }
+                }
+                files++;
+            }
+        }
+        if (files == 0) {
+            throw new IOException("архив не содержит файлов мира " + world.name());
+        }
+        if (Worlds.TYPE_OVERWORLD.equals(world.type()) && !levelDat) {
+            throw new IOException("архив не содержит " + prefix + "level.dat — это не бэкап"
+                    + " мира " + world.name());
+        }
+        String actual = HexFormat.of().formatHex(digest.digest());
+        if (manifest.sha256() == null || !actual.equalsIgnoreCase(manifest.sha256())) {
+            throw new IOException("sha256 не совпал: архив не является бэкапом мира "
+                    + world.name() + " или повреждён");
+        }
+        if (files != manifest.files() || bytes != manifest.bytes()) {
+            throw new IOException("в архиве " + files + " файлов и " + bytes + " байт мира "
+                    + world.name() + ", а в манифесте " + manifest.files() + " и "
+                    + manifest.bytes());
+        }
+        if (progress != null) {
+            progress.onProgress(bytes, manifest.bytes());
+        }
     }
 
     private void writeArchive(Path archive, Path temp, BackupManifest manifest, List<Path> files,

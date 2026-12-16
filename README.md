@@ -58,7 +58,7 @@ build/install/serverloader/bin/serverloader --help
 ./gradlew fatJar         # one executable jar in build/libs
 ```
 
-`./gradlew test` runs 291 tests and does not need the network: API responses are checked in under
+`./gradlew test` runs 308 tests and does not need the network: API responses are checked in under
 `src/test/resources/fixtures`. Gradle comes from the wrapper, nothing has to be installed.
 
 ## Usage
@@ -119,13 +119,16 @@ serverloader plugins add survival chunky --no-deps
 serverloader plugins list survival             # managed vs manually placed files
 serverloader plugins update survival           # old files under .serverloader-plugin-backup/
 serverloader plugins remove survival luckperms
-serverloader plugins info survival ViaVersion  # name, version, main, api, depend from the jar
+serverloader plugins info survival ViaVersion  # plugin or mod metadata from the jar
 serverloader plugins config survival ViaVersion --get check-for-updates
+serverloader plugins config survival SomePlugin --set limits.max-homes 12   # YAML, JSON, TOML
+serverloader plugins config survival Essentials --set max-players 30        # .properties
 serverloader plugins config survival ViaVersion --set check-for-updates false --stop
 serverloader props survival get motd           # raw value
 serverloader props survival set motd "Мой сервер" --stop
 serverloader worlds survival list              # main world, dimensions, size, backup flag
-serverloader worlds survival backup world
+serverloader worlds survival backup world --keep 5
+serverloader worlds survival restore world 20261216-171105-942-world.zip
 serverloader worlds survival delete world_test_nether --yes
 serverloader completion bash                   # also zsh and fish
 serverloader rcon enable survival --stop       # random password, port 25575
@@ -222,13 +225,17 @@ port behind a firewall. See [docs/rcon.md](docs/rcon.md).
 
 `props` reads and edits `server.properties` without dropping comments, blank lines or unrelated keys;
 `props <server> get [key]` and `set`/`unset` refuse a running server unless `--stop`, which stops it,
-edits and starts it again. `worlds <server> list|info|backup|delete` finds the `level-name` world,
-`DIM-1`/`DIM1`, Paper `dimensions/...`, and `*_nether`/`*_the_end` folders; delete needs `--yes` and a
-stopped server, and world backups go to `backups/<server>/worlds/<world>/` so a whole-server
-`backup restore` never sees a partial archive. `plugins info` reads `plugin.yml` and
-`paper-plugin.yml` from the installed jar and compares `depend` with installed plugin names;
-`plugins config` prints existing and expected paths and its YAML configs with `--list`; `--get` and
-`--set` edit one scalar value, preserving comments, order and quoting, with a backup under
+edits and starts it again. `worlds <server> list|info|backup|restore|delete` finds the `level-name`
+world, `DIM-1`/`DIM1`, Paper `dimensions/...`, and `*_nether`/`*_the_end` folders. World backups keep
+the newest `--keep N` archives under `backups/<server>/worlds/<world>/`, so a whole-server
+`backup restore` never sees a partial archive. `worlds restore` needs a stopped server, saves the
+current world first, verifies the archive manifest and `level.dat`, then swaps in only that world
+folder; delete needs `--yes` and a stopped server. `plugins info` reads plugin metadata
+(`plugin.yml`, `paper-plugin.yml`) or mod metadata (`fabric.mod.json`, `quilt.mod.json`,
+`META-INF/mods.toml`, `META-INF/neoforge.mods.toml`) from the jar, shows the type and compares
+`depend` with installed plugin/mod names; `plugins list` adds a `ТИП` column. `plugins config`
+prints existing and expected paths and its configs with `--list`; `--get` and `--set` edit one scalar
+in YAML, Java properties, JSON or TOML, preserving comments, order and formatting, with a backup under
 `.serverloader-config-backup/` and `--dry-run` for the diff. `completion bash|zsh|fish` prints an
 autocompletion script built from the real command tree. Status lines are colored only in a
 terminal: `--no-color` and `NO_COLOR` disable it, redirected output stays plain. See
@@ -276,9 +283,8 @@ then atomically replace the jar in the server directory. Sources without publish
 
 These are the known gaps, not a roadmap promise:
 
-- `plugins config` edits YAML scalars only, and metadata is read from `plugin.yml`/`paper-plugin.yml`
-  only, not from mod jars; `.json`, `.toml`, `.properties` configs and YAML lists are listed but not
-  edited;
+- `plugins config` edits existing scalars only: no YAML sequences/block scalars, JSON arrays or TOML
+  arrays/tables, and no `.conf`/`.ini`/`.cfg`; Velocity/BungeeCord metadata is not parsed;
 - SpigotMC has no usable public API, so it is not a content source; Hangar covers only Paper,
   Velocity and Waterfall plugins;
 - autostart and crash recovery are verified end to end on macOS; on Linux and Windows they are covered

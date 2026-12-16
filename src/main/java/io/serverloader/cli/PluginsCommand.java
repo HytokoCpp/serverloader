@@ -266,21 +266,33 @@ public final class PluginsCommand extends BaseCommand implements Callable<Intege
             for (ContentService.Item item : items) {
                 rows.add(List.of(
                         item.name(),
+                        kind(entry, item),
                         item.version(),
                         item.file(),
                         item.source(),
                         item.supported(),
                         item.exists() ? (item.managed() ? "управляется" : "вручную") : "файла нет"));
             }
-            Console.table(List.of("ИМЯ", "ВЕРСИЯ", "ФАЙЛ", "ИСТОЧНИК", "ИГРА", "СОСТОЯНИЕ"), rows);
+            Console.table(List.of("ИМЯ", "ТИП", "ВЕРСИЯ", "ФАЙЛ", "ИСТОЧНИК", "ИГРА",
+                    "СОСТОЯНИЕ"), rows);
             Console.line("");
             Console.line("Обновить: serverloader plugins update " + entry.name());
             return 0;
         }
+
+        private static String kind(ServerRegistry.Entry entry, ContentService.Item item) {
+            if (!item.exists()) {
+                return "—";
+            }
+            Path file = entry.layout().dir().resolve(item.file());
+            return PluginMetadata.readQuietly(file)
+                    .map(metadata -> metadata.isMod() ? "мод" : "плагин")
+                    .orElse("—");
+        }
     }
 
 
-    @Command(name = "info", description = "Метаданные плагина из plugin.yml/paper-plugin.yml")
+    @Command(name = "info", description = "Метаданные плагина или мода из jar")
     public static final class Info extends BaseCommand implements Callable<Integer> {
 
         @Parameters(index = "0", paramLabel = "<server>", description = "Имя сервера или путь")
@@ -294,13 +306,20 @@ public final class PluginsCommand extends BaseCommand implements Callable<Intege
             ServerRegistry.Entry entry = requireManagedServer(server);
             PluginLocator.Located located = PluginLocator.locate(entry, reference);
             PluginMetadata metadata = located.metadata();
-            Console.line("Плагин:  " + metadata.name());
+            Console.line((metadata.isMod() ? "Мод:     " : "Плагин:  ") + metadata.name());
+            Console.info("тип:     " + (metadata.isMod() ? "мод" : "плагин"));
             Console.info("файл:    " + located.jar());
             Console.info("формат:  " + metadata.format());
+            if (metadata.isMod() && metadata.id() != null
+                    && !metadata.id().equalsIgnoreCase(metadata.name())) {
+                Console.info("id:      " + metadata.id());
+            }
             Console.info("версия:  " + metadata.version());
             Console.info("main:    " + (metadata.main() == null ? "—" : metadata.main()));
             Console.info("api:     " + (metadata.apiVersion() == null ? "—" : metadata.apiVersion()));
-            if (metadata.bootstrapper() != null || metadata.loader() != null) {
+            if (metadata.isMod() && metadata.loader() != null) {
+                Console.info("loader:  " + metadata.loader());
+            } else if (metadata.bootstrapper() != null || metadata.loader() != null) {
                 Console.info("paper:   bootstrapper=" + value(metadata.bootstrapper())
                         + ", loader=" + value(metadata.loader()));
             }
@@ -312,9 +331,13 @@ public final class PluginsCommand extends BaseCommand implements Callable<Intege
             Set<String> installed = new LinkedHashSet<>();
             for (PluginMetadata plugin : PluginLocator.installed(entry)) {
                 installed.add(plugin.name().toLowerCase(Locale.ROOT));
+                if (plugin.id() != null) {
+                    installed.add(plugin.id().toLowerCase(Locale.ROOT));
+                }
             }
             List<String> missing = new ArrayList<>(metadata.depend().stream()
                     .filter(name -> !name.equalsIgnoreCase(metadata.name()))
+                    .filter(name -> !PluginMetadata.platformDependency(name))
                     .filter(name -> !installed.contains(name.toLowerCase(Locale.ROOT)))
                     .toList());
             ServerManifest.Content hangarContent = hangarContent(entry, located, reference);
@@ -390,7 +413,7 @@ public final class PluginsCommand extends BaseCommand implements Callable<Intege
     }
 
 
-    @Command(name = "config", description = "Конфиги плагина: пути, ключи и точечная правка YAML")
+    @Command(name = "config", description = "Конфиги плагина или мода: пути, ключи и точечная правка")
     public static final class Config extends BaseCommand implements Callable<Integer> {
 
         private static final Set<String> CONFIG_EXTENSIONS = Set.of(
@@ -402,7 +425,7 @@ public final class PluginsCommand extends BaseCommand implements Callable<Intege
         @Parameters(index = "1", paramLabel = "<slug>", description = "Slug, имя или файл плагина")
         private String reference;
 
-        @Option(names = "--list", description = "Показать YAML-конфиги и их ключи верхнего уровня")
+        @Option(names = "--list", description = "Показать конфиги и их ключи верхнего уровня")
         private boolean list;
 
         @Option(names = "--get", paramLabel = "<key>", description = "Напечатать значение ключа")
@@ -437,21 +460,21 @@ public final class PluginsCommand extends BaseCommand implements Callable<Intege
             if (set != null && set.length != 2) {
                 throw new ServerLoaderException("--set требует ключ и значение: --set <key> <value>");
             }
-            List<Path> yaml = PluginConfigs.files(entry, located, reference);
+            List<Path> configs = PluginConfigs.files(entry, located, reference);
             if (list) {
-                list(entry, located, yaml);
+                list(entry, located, configs);
                 return 0;
             }
             if (getKey != null) {
-                if (yaml.isEmpty()) {
-                    throw new ServerLoaderException("У плагина нет YAML-конфигов: сначала запустите"
-                            + " сервер один раз");
+                if (configs.isEmpty()) {
+                    throw new ServerLoaderException("У плагина нет поддерживаемых конфигов"
+                            + " (yml, yaml, properties, json, toml): сначала запустите сервер один раз");
                 }
-                Console.line(getKey + " = " + PluginConfigs.get(yaml, getKey));
+                Console.line(getKey + " = " + PluginConfigs.getAny(configs, getKey));
                 return 0;
             }
             if (set != null) {
-                edit(entry, located, yaml, set[0], set[1], dryRun, stop, profileName, java);
+                edit(entry, located, configs, set[0], set[1], dryRun, stop, profileName, java);
                 return 0;
             }
             listPaths(entry, located);
@@ -459,27 +482,28 @@ public final class PluginsCommand extends BaseCommand implements Callable<Intege
         }
 
         private void list(ServerRegistry.Entry entry, PluginLocator.Located located,
-                          List<Path> yaml) {
-            if (yaml.isEmpty()) {
-                Console.line("YAML-конфигов нет. Ожидаемые пути:");
+                          List<Path> configs) {
+            if (configs.isEmpty()) {
+                Console.line("Поддерживаемых конфигов нет (yml, yaml, properties, json, toml)."
+                        + " Ожидаемые пути:");
                 for (Path dir : PluginConfigs.expectedDirs(entry, located, reference)) {
                     Console.line("  " + entry.layout().dir().relativize(dir.resolve("config.yml")));
                 }
                 return;
             }
-            for (Path file : yaml) {
+            for (Path file : configs) {
                 Console.line(entry.layout().dir().relativize(file).toString());
-                List<String> keys = PluginConfigs.topLevelKeys(file);
+                List<String> keys = PluginConfigs.topLevelKeysAny(file);
                 Console.info(keys.isEmpty() ? "  (пусто)" : "  ключи: " + String.join(", ", keys));
             }
         }
 
         private void edit(ServerRegistry.Entry entry, PluginLocator.Located located,
-                          List<Path> yaml, String key, String value, boolean dryRun,
+                          List<Path> configs, String key, String value, boolean dryRun,
                           boolean allowStop, String profileName, String java) {
-            if (yaml.isEmpty()) {
-                throw new ServerLoaderException("У плагина нет YAML-конфигов: сначала запустите"
-                        + " сервер один раз");
+            if (configs.isEmpty()) {
+                throw new ServerLoaderException("У плагина нет поддерживаемых конфигов"
+                        + " (yml, yaml, properties, json, toml): сначала запустите сервер один раз");
             }
             boolean running = ProcessControl.isRunning(entry.layout());
             if (running && !allowStop && !dryRun) {
@@ -487,7 +511,7 @@ public final class PluginsCommand extends BaseCommand implements Callable<Intege
                         + " serverloader stop " + entry.name()
                         + " (или добавьте --stop: утилита остановит, изменит и запустит снова)");
             }
-            PluginConfigs.Edit edit = PluginConfigs.edit(yaml, key, value);
+            PluginConfigs.Edit edit = PluginConfigs.editAny(configs, key, value);
             if (dryRun) {
                 Console.line(edit.diff());
                 Console.info("--dry-run: файл не изменён");
@@ -560,7 +584,8 @@ public final class PluginsCommand extends BaseCommand implements Callable<Intege
                     }
                 }
             }
-            Console.line("Плагин: " + metadata.name() + " (" + located.jar().getFileName() + ")");
+            Console.line((metadata.isMod() ? "Мод: " : "Плагин: ") + metadata.name()
+                    + " (" + located.jar().getFileName() + ")");
             if (existing.isEmpty()) {
                 Console.info("существующих конфигов не найдено");
             } else {

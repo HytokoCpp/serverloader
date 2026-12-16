@@ -64,10 +64,11 @@ public final class PluginLocator {
             String base = stripJar(jar.getFileName().toString());
             Optional<PluginMetadata> metadata = PluginMetadata.readQuietly(jar);
             boolean byFile = equals(base, wanted);
-            boolean byName = metadata.map(value -> equals(value.name(), wanted)).orElse(false);
+            boolean byName = metadata.map(value -> equals(value.name(), wanted)
+                    || equals(value.id(), wanted)).orElse(false);
             if (byFile || byName) {
                 matches.add(new Located(jar, folder(entry), metadata.orElseThrow(() ->
-                        new ServerLoaderException("В " + jar + " нет plugin.yml/paper-plugin.yml"))));
+                        new ServerLoaderException("В " + jar + " нет поддерживаемых метаданных"))));
             }
         }
         if (matches.size() == 1) {

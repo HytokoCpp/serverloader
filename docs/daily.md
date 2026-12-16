@@ -33,6 +33,7 @@ serverloader props survival set motd "New" --stop    # running server: stop, edi
 serverloader worlds survival list
 serverloader worlds survival info world
 serverloader worlds survival backup world --keep 5
+serverloader worlds survival restore world 20261216-171105-942-world.zip
 serverloader worlds survival delete world_test_nether --yes
 ```
 
@@ -51,8 +52,15 @@ logs, cache, libraries and the core jar are not).
 `backup` uses the same zip format as `backup create`, with `backup-manifest.json` and sha256 of the
 world files. Archives are stored under `backups/<server>/worlds/<world>/<stamp>-<world>.zip` and are
 deliberately **not** listed by `backup list`: restoring a partial archive with `backup restore` would
-swap the whole server folder, so world archives are separate. To restore one by hand, stop the server
-and unzip it over the server directory after making a normal backup.
+swap the whole server folder, so world archives are separate. `--keep N` trims the world archives to
+the newest `N` (0 disables trimming), using the same policy as the server backups.
+
+`restore` puts one world back from its archive: the server must be stopped, the current world is first
+saved as a new world archive, the archive is unpacked into a temporary folder next to the world and
+swapped in atomically, and only that world folder changes. The archive must contain the world's
+`level.dat` (for the main world) and its sha256 and file count must match the manifest; a full-server
+archive or a damaged file is refused with the world untouched. Without a path, the file name is looked
+up in `backups/<server>/worlds/<world>/`; the command lists what is available when it is not found.
 
 The server may be running during `worlds backup`, but the command warns that region files can change
 mid-copy; stop it for a consistent archive. `delete` requires `--yes` and a stopped server. It only
@@ -69,16 +77,23 @@ serverloader plugins config survival ViaVersion
 serverloader plugins config survival ViaVersion --list
 serverloader plugins config survival ViaVersion --get limits.max-homes
 serverloader plugins config survival ViaVersion --set limits.max-homes 5 --dry-run
+serverloader plugins config survival Essentials --get max-players
+serverloader plugins config survival SomePlugin --set limits.max-homes 12 # .json
+serverloader plugins config survival SomePlugin --set storage.type sqlite # .toml
 ```
 
-`plugins info` opens the installed jar and reads `plugin.yml`, `paper-plugin.yml` or both. It shows:
+`plugins info` opens the installed jar and reads plugin metadata (`plugin.yml`, `paper-plugin.yml`
+or both) or mod metadata (`fabric.mod.json`, `quilt.mod.json`, `META-INF/mods.toml`,
+`META-INF/neoforge.mods.toml`). It shows:
 
 - `name`, `version`, `main`, `api-version`, and Paper's `bootstrapper`/`loader` when present;
 - Bukkit `depend` and `softdepend` (a list or a comma-separated scalar), plus Paper
   `dependencies.server` entries: `required: true` becomes `depend`, `required: false` becomes
   `softdepend`;
-- whether required dependencies have a matching installed plugin name in `plugins/` (or `mods/` for
-  a modded core), excluding the plugin itself.
+- for mods: the mod id/name, version, loader and `depends`; platform entries such as `minecraft`,
+  `fabricloader`, `forge` and `neoforge` are shown but not counted as missing;
+- whether required dependencies have a matching installed plugin/mod name in `plugins/` (or `mods/`
+  for a modded core), excluding the item itself.
 
 The lookup accepts a slug, a plugin name or a jar file name. A missing or ambiguous match lists the
 available jars. Reading metadata does not contact Modrinth/Hangar and does not trust `server.json`.
@@ -88,19 +103,22 @@ available jars. Reading metadata does not contact Modrinth/Hangar and does not t
 a folder does not exist yet, it prints the expected `config.yml` path; starting the plugin once is
 usually what creates its config directory.
 
-`--list` adds the top-level keys of every YAML config. `--get <key>` prints one value and
-`--set <key> <value>` replaces one YAML scalar, keeping comments, order, indentation, line endings
-and the existing quote style; dotted keys address nested values (`limits.max-homes`). The key must
-match exactly one line in one file, otherwise the candidates are listed and nothing changes. Lists,
-block scalars and multi-document files are refused, as is `--set` on a running server unless
-`--stop` stops, edits and starts it again. The original file is copied to
-`.serverloader-config-backup/<timestamp>/`, and a broken YAML file is reported with its line instead
-of being fixed silently. `--dry-run` prints the changed line as a diff and writes nothing. Editing is
-YAML-only; `.json`, `.toml`, `.properties` and `.conf` configs are listed but not edited. Full rules:
+`--list` adds the top-level keys of every supported config. `--get <key>` prints one value and
+`--set <key> <value>` replaces one scalar, keeping comments, order, indentation, line endings and
+the existing quote style; dotted keys address nested values (`limits.max-homes`, JSON objects, TOML
+sections) and `.properties` keys are matched literally. Supported formats are YAML (`.yml`, `.yaml`),
+Java properties (`.properties`), JSON (`.json`) and TOML (`.toml`); the format is chosen by the file
+extension. The key must match exactly one line in one file, otherwise the candidates are listed and
+nothing changes. YAML lists/block scalars, JSON arrays and TOML arrays/tables are refused, as is
+`--set` on a running server unless `--stop` stops, edits and starts it again. The original file is
+copied to `.serverloader-config-backup/<timestamp>/`, a broken file is reported with its line instead
+of being fixed silently, and `--dry-run` prints the changed line as a diff and writes nothing.
+`.conf`, `.ini` and `.cfg` files are listed but not edited. Full rules:
 [docs/plugins.md](plugins.md#editing-plugin-configs).
 
-Limits: mods (`fabric.mod.json`, `mods.toml`) and Velocity/BungeeCord metadata are not parsed by this
-command yet; a jar without `plugin.yml`/`paper-plugin.yml` is reported as such.
+`plugins list` marks every installed jar as `плагин` or `мод` in the `ТИП` column, using the same
+metadata. Limits: Velocity/BungeeCord metadata is not parsed yet; a jar without any supported metadata
+file is reported as such.
 
 ## Colors and completion
 

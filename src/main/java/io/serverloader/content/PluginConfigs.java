@@ -13,6 +13,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 import org.yaml.snakeyaml.LoaderOptions;
@@ -21,13 +22,17 @@ import org.yaml.snakeyaml.constructor.SafeConstructor;
 import org.yaml.snakeyaml.error.MarkedYAMLException;
 
 /**
- * Поиск YAML-конфигов установленного плагина и точечная правка скалярного значения с сохранением
- * комментариев, порядка и отступов. Полноценный YAML-редактор не нужен: путь ищется по строкам,
- * результат проверяется SnakeYAML.
+ * Поиск конфигов установленного плагина или мода и точечная правка скалярного значения с
+ * сохранением комментариев, порядка и форматирования. Поддержаны YAML, Java properties, JSON и
+ * TOML; для каждого формата значение ищется по тексту, а результат проверяется его парсером.
  */
 public final class PluginConfigs {
 
-    private static final Set<String> EXTENSIONS = Set.of("yml", "yaml");
+    public enum Format {
+        YAML, PROPERTIES, JSON, TOML
+    }
+
+    private static final Set<String> EXTENSIONS = Set.of("yml", "yaml", "properties", "json", "toml");
 
     public record Match(Path file, int line, String value, boolean block) {
     }
@@ -47,7 +52,8 @@ public final class PluginConfigs {
                 .replaceFirst("(?i)\\.jar$", "");
         String referenceName = Path.of(reference).getFileName().toString();
         Set<Path> dirs = new LinkedHashSet<>();
-        for (String name : List.of(located.metadata().name(), referenceName, jarBase)) {
+        for (String name : List.of(value(located.metadata().id()), located.metadata().name(),
+                referenceName, jarBase)) {
             dirs.add(content.resolve(name));
             dirs.add(root.resolve("config").resolve(name));
         }
@@ -58,9 +64,9 @@ public final class PluginConfigs {
             }
             try (Stream<Path> walk = Files.walk(dir, 3)) {
                 walk.filter(Files::isRegularFile)
-                        .filter(file -> yaml(file.getFileName().toString()))
+                        .filter(file -> supported(file.getFileName().toString()))
                         .sorted()
-                        .forEach(files::add);
+                        .forEach(file -> addFile(files, file));
             } catch (IOException e) {
                 throw new ServerLoaderException("Не удалось прочитать " + dir + ": " + e.getMessage(), e);
             }
@@ -77,7 +83,8 @@ public final class PluginConfigs {
                 .replaceFirst("(?i)\\.jar$", "");
         String referenceName = Path.of(reference).getFileName().toString();
         List<Path> dirs = new ArrayList<>();
-        for (String name : List.of(located.metadata().name(), referenceName, jarBase)) {
+        for (String name : List.of(value(located.metadata().id()), located.metadata().name(),
+                referenceName, jarBase)) {
             Path first = content.resolve(name);
             Path second = root.resolve("config").resolve(name);
             if (!dirs.contains(first)) {
@@ -88,6 +95,85 @@ public final class PluginConfigs {
             }
         }
         return dirs;
+    }
+
+    public static Format format(Path file) {
+        String name = file.getFileName().toString();
+        int dot = name.lastIndexOf('.');
+        String extension = dot < 0 ? "" : name.substring(dot + 1).toLowerCase(Locale.ROOT);
+        return switch (extension) {
+            case "yml", "yaml" -> Format.YAML;
+            case "properties" -> Format.PROPERTIES;
+            case "json" -> Format.JSON;
+            case "toml" -> Format.TOML;
+            default -> throw new ServerLoaderException("Формат '" + extension + "' не поддерживается:"
+                    + " только yml, yaml, properties, json и toml");
+        };
+    }
+
+    public static String getAny(List<Path> files, String key) {
+        return unique(files, key).value();
+    }
+
+    public static List<String> topLevelKeysAny(Path file) {
+        return switch (format(file)) {
+            case YAML -> topLevelKeys(file);
+            case PROPERTIES -> PropertiesConfig.topLevelKeys(file);
+            case JSON -> JsonConfig.topLevelKeys(file);
+            case TOML -> TomlConfig.topLevelKeys(file);
+        };
+    }
+
+    public static Edit editAny(List<Path> files, String key, String value) {
+        Match match = unique(files, key);
+        return switch (format(match.file())) {
+            case YAML -> plan(match.file(), key, value).orElseThrow();
+            case PROPERTIES -> PropertiesConfig.plan(match.file(), key, value);
+            case JSON -> JsonConfig.plan(match.file(), key, value);
+            case TOML -> TomlConfig.plan(match.file(), key, value);
+        };
+    }
+
+    private static Match unique(List<Path> files, String key) {
+        List<Match> matches = new ArrayList<>();
+        for (Path file : files) {
+            matches.addAll(matches(file, key));
+        }
+        if (matches.isEmpty()) {
+            throw new ServerLoaderException("Ключ '" + key + "' не найден. Что есть: "
+                    + (files.isEmpty() ? "конфигов нет"
+                    : String.join(", ", files.stream().map(Path::toString).toList())));
+        }
+        if (matches.size() > 1) {
+            throw new ServerLoaderException("Ключ '" + key + "' встречается несколько раз: "
+                    + String.join(", ", matches.stream()
+                    .map(match -> match.file() + ":" + match.line()).toList()));
+        }
+        return matches.get(0);
+    }
+
+    private static List<Match> matches(Path file, String key) {
+        return switch (format(file)) {
+            case YAML -> find(List.of(file), key).stream().toList();
+            case PROPERTIES -> PropertiesConfig.matches(file, key);
+            case JSON -> JsonConfig.matches(file, key);
+            case TOML -> TomlConfig.matches(file, key);
+        };
+    }
+
+    static Optional<Edit> plan(Path file, String key, String value) {
+        String content = read(file);
+        validate(content, file);
+        List<Match> matches = find(content, file, key);
+        if (matches.isEmpty()) {
+            return Optional.empty();
+        }
+        if (matches.size() > 1) {
+            throw new ServerLoaderException("Ключ '" + key + "' встречается несколько раз: "
+                    + String.join(", ", matches.stream()
+                    .map(match -> match.file() + ":" + match.line()).toList()));
+        }
+        return Optional.of(plan(file, content, matches.get(0), key, value));
     }
 
     public static List<Match> find(List<Path> files, String key) {
@@ -119,12 +205,20 @@ public final class PluginConfigs {
     }
 
     public static Edit edit(List<Path> files, String key, String value) {
+        return plan(files, key, value);
+    }
+
+    static Edit plan(List<Path> files, String key, String value) {
         Match match = find(files, key).get(0);
+        return plan(match.file(), read(match.file()), match, key, value);
+    }
+
+    private static Edit plan(Path file, String content, Match match, String key, String value) {
         if (match.block()) {
             throw new ServerLoaderException("Ключ '" + key + "' — блок или список; точечная"
                     + " правка скалярного значения не поддерживается");
         }
-        String content = read(match.file());
+        String matchFile = match.file().toString();
         String newline = content.contains("\r\n") ? "\r\n" : "\n";
         List<String> lines = new ArrayList<>(Arrays.asList(
                 content.split("\\r\\n|\\n|\\r", -1)));
@@ -141,7 +235,7 @@ public final class PluginConfigs {
         lines.set(index, newLine);
         String updated = String.join(newline, lines);
         validate(updated, match.file());
-        String diff = "--- " + match.file() + "\n+++ " + match.file() + "\n@@ -"
+        String diff = "--- " + matchFile + "\n+++ " + matchFile + "\n@@ -"
                 + match.line() + " +" + match.line() + " @@\n-"
                 + oldLine + "\n+" + newLine + "\n";
         return new Edit(match.file(), match.line(), unquoted, value, diff, updated);
@@ -188,7 +282,24 @@ public final class PluginConfigs {
         return keys;
     }
 
-    private static boolean yaml(String name) {
+    private static void addFile(Set<Path> files, Path file) {
+        for (Path existing : files) {
+            try {
+                if (Files.isSameFile(existing, file)) {
+                    return;
+                }
+            } catch (IOException ignored) {
+                // разные пути: добавим как отдельный файл
+            }
+        }
+        files.add(file);
+    }
+
+    private static String value(String text) {
+        return text == null || text.isBlank() ? "—" : text;
+    }
+
+    private static boolean supported(String name) {
         int dot = name.lastIndexOf('.');
         return dot > 0 && EXTENSIONS.contains(name.substring(dot + 1).toLowerCase(Locale.ROOT));
     }

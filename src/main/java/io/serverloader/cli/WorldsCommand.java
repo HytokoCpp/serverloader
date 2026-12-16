@@ -6,8 +6,11 @@ import io.serverloader.run.ProcessControl;
 import io.serverloader.server.ServerRegistry;
 import io.serverloader.server.Worlds;
 import io.serverloader.util.Text;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 import java.util.concurrent.Callable;
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
@@ -16,9 +19,9 @@ import picocli.CommandLine.ParentCommand;
 import picocli.CommandLine.Parameters;
 
 /** {@code worlds <server>}: миры сервера, их размер, бэкап и удаление. */
-@Command(name = "worlds", description = "Миры сервера: список, информация, бэкап и удаление",
+@Command(name = "worlds", description = "Миры сервера: список, информация, бэкап, восстановление и удаление",
         subcommands = {WorldsCommand.ListWorlds.class, WorldsCommand.Info.class,
-                WorldsCommand.Backup.class, WorldsCommand.Delete.class})
+                WorldsCommand.Backup.class, WorldsCommand.Restore.class, WorldsCommand.Delete.class})
 public final class WorldsCommand extends BaseCommand implements Callable<Integer> {
 
     @Parameters(index = "0", paramLabel = "<server>", description = "Имя сервера или путь")
@@ -121,6 +124,75 @@ public final class WorldsCommand extends BaseCommand implements Callable<Integer
                         .map(path -> path.getFileName().toString()).toList()));
             }
             return 0;
+        }
+    }
+
+    @Command(name = "restore", description = "Восстановить один мир из бэкапа мира")
+    public static final class Restore extends BaseCommand implements Callable<Integer> {
+
+        @ParentCommand
+        private WorldsCommand parent;
+
+        @Parameters(index = "0", paramLabel = "<world>", description = "Имя мира")
+        private String world;
+
+        @Parameters(index = "1", paramLabel = "<file>",
+                description = "Файл бэкапа мира (имя в папке миров или путь)")
+        private String file;
+
+        @Override
+        public Integer call() {
+            ServerRegistry.Entry entry = parent.entry();
+            Worlds.World found = Worlds.find(entry, world);
+            if (ProcessControl.isRunning(entry.layout())) {
+                throw new ServerLoaderException("Сервер " + entry.name() + " запущен — остановите его:"
+                        + " serverloader stop " + entry.name());
+            }
+            BackupService service = new BackupService(home());
+            Path archive = resolveArchive(service, entry, found, file);
+            BackupService.WorldRestoreResult result = service.restoreWorld(entry, found, archive,
+                    BackupCommand.progress());
+            Console.line("");
+            Console.ok("Мир " + found.name() + " восстановлен из " + archive.getFileName());
+            Console.info("файлов:  " + result.files() + ", данных: " + Text.bytes(result.bytes()));
+            Console.info("папка:   " + result.world());
+            Console.info("состояние перед подменой: " + result.preRestore());
+            Console.info("остальные миры, конфиги и jar не менялись");
+            return 0;
+        }
+
+        private Path resolveArchive(BackupService service, ServerRegistry.Entry entry,
+                                    Worlds.World world, String file) {
+            Path archive = Path.of(file);
+            boolean bare = !archive.isAbsolute() && !file.contains("/") && !file.contains("\\");
+            if (bare) {
+                archive = service.worldBackupsDir(entry.name(), world.name()).resolve(file);
+            }
+            if (!Files.isRegularFile(archive)) {
+                Path direct = Path.of(file);
+                if (Files.isRegularFile(direct)) {
+                    return direct;
+                }
+                Path folder = service.worldBackupsDir(entry.name(), world.name());
+                String available;
+                if (Files.isDirectory(folder)) {
+                    try (var entries = Files.list(folder)) {
+                        available = entries.filter(Files::isRegularFile)
+                                .map(path -> path.getFileName().toString())
+                                .sorted()
+                                .collect(Collectors.joining(", "));
+                    } catch (java.io.IOException e) {
+                        available = "не удалось прочитать " + folder;
+                    }
+                } else {
+                    available = "бэкапов мира нет";
+                }
+                throw new ServerLoaderException("Бэкап мира '" + file + "' не найден."
+                        + " Доступно: " + (available.isBlank() ? "бэкапов мира нет" : available)
+                        + ". Собрать: serverloader worlds " + entry.name() + " backup "
+                        + world.name());
+            }
+            return archive;
         }
     }
 

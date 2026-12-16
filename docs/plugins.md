@@ -38,6 +38,8 @@ serverloader plugins config survival ViaVersion --set check-for-updates false
 - `--dry-run` prints the choice, dependencies and platform without downloading or writing anything.
 - `remove` accepts a managed slug or a file name/path inside the content folder; a manually placed
   file is removed with an explicit warning.
+- `list` shows the type of every file (`плагин`/`мод`) next to its name, version, source and state;
+  the type comes from the jar metadata, not from the folder, so hybrid servers stay readable.
 - `update` checks every managed project, or one slug, against the source recorded in `server.json`,
   selects the newest suitable version and keeps the old file under
   `.serverloader-plugin-backup/<slug>/<timestamp>/` before replacing it. `--dry-run` prints the
@@ -126,42 +128,57 @@ reported as warnings unless they are already part of the same plan or installed.
 dependency that cannot be installed fails the whole add and leaves nothing behind. `plugins info`
 prints the platform dependency list and marks required dependencies that are not installed.
 
+Plugins and mods are read from the jar: `plugin.yml`/`paper-plugin.yml`, `fabric.mod.json`,
+`quilt.mod.json`, `META-INF/mods.toml` or `META-INF/neoforge.mods.toml`. `plugins info` shows the
+type, id/name, version, loader and dependencies. Platform pseudo-dependencies (`minecraft`,
+`fabricloader`, `forge`, `neoforge`, ...) are displayed but never reported as missing; the
+`depend` check compares against the plugin/mod names installed in the same content folder.
+
 `--no-deps` skips Modrinth and Hangar dependencies entirely; incompatible Modrinth dependencies still
 refuse the add, optional ones are still reported.
 
 ## Editing plugin configs
 
 ```bash
-serverloader plugins config survival ViaVersion              # paths and top-level keys
-serverloader plugins config survival ViaVersion --list       # YAML files and their top-level keys
+serverloader plugins config survival ViaVersion --list
 serverloader plugins config survival ViaVersion --get limits.max-homes
 serverloader plugins config survival ViaVersion --set limits.max-homes 5
+serverloader plugins config survival Essentials --set max-players 30      # .properties
+serverloader plugins config survival SomePlugin --set limits.max-homes 5  # .json
+serverloader plugins config survival SomePlugin --set storage.type sqlite # .toml
 serverloader plugins config survival ViaVersion --set check-for-updates false --dry-run
 serverloader plugins config survival ViaVersion --set check-for-updates false --stop
 ```
 
-`plugins config` looks for `.yml`/`.yaml` files under `plugins/<name>/` (or `mods/<name>/`) and
+`plugins config` looks for config files under `plugins/<name>/` (or `mods/<name>/`) and
 `config/<name>/`, using the plugin name, the reference and the jar base name; nested folders are
-searched up to three levels. `--list` prints every file with its top-level keys. `--get` prints one
-value; `--set` replaces one scalar value.
+searched up to three levels. `--list` prints every supported file with its top-level keys. `--get`
+prints one value; `--set` replaces one scalar value. The format is chosen by extension:
 
-- Keys are YAML paths: `motd`, `limits.max-homes`; the line is found by indentation and the path
-  must resolve to exactly one line in exactly one file, otherwise the command lists the candidates
-  and changes nothing.
-- Only scalar values are edited. A key whose value is a block (mapping or list) is refused; edit the
-  leaf value instead. YAML lists, block scalars (`|`, `>`) and multi-document files are not edited by
-  this command.
-- Comments, order, indentation, line endings and existing quoting style are preserved. The new value
-  is written in the file's existing quote style; an unquoted value that would need quoting (leading
-  `-`, `#`, `: `, spaces) is quoted automatically and YAML-escaped.
-- Before writing, the result is parsed with SnakeYAML. A file that is already broken is refused with
-  the file and line, and is never "fixed" silently.
+| Extension | Keys | Values |
+| --- | --- | --- |
+| `.yml`, `.yaml` | YAML paths, `limits.max-homes` | scalar; block/sequence keys are refused |
+| `.properties` | exact key before `=` or `:` | scalar, Java-properties escapes are unescaped in `--get` and re-escaped on write |
+| `.json` | dotted object paths, `limits.max-homes` | existing scalar; string/number/boolean keeps its type, `null` and paths inside arrays are refused |
+| `.toml` | dotted path including the section, `limits.max-homes` | existing scalar; arrays, tables and `[[...]]` sections are refused |
+
+- The key must resolve to exactly one line in exactly one file, otherwise the command lists the
+  candidates and changes nothing; duplicate JSON keys or repeated TOML keys are refusals.
+- Comments, order, indentation, line endings and existing quote style are preserved. JSON and TOML
+  replace the value token only, so the rest of the document is untouched byte for byte. A value that
+  needs quoting is quoted and escaped for the format.
+- Before writing, the result is parsed with the format's parser (SnakeYAML, `java.util.Properties`,
+  Gson and Tomlj). A file that is already broken is refused with its line where the parser reports
+  one, and is never "fixed" silently.
 - A copy of the original file is kept under `.serverloader-config-backup/<timestamp>/<relative path>`,
   which `backup create` excludes along with the other hidden folders.
-- `--dry-run` prints a unified diff of the single changed line and writes nothing. It is allowed while
-  the server is running.
+- `--dry-run` prints a unified diff of the changed line and writes nothing; it is allowed while the
+  server is running.
 - A real write refuses a running server; `--stop` stops it cleanly, edits, then starts it again with
   the same profile (`--profile`, `--java` override the relaunch).
+- Other extensions (`.conf`, `.ini`, `.cfg`) are shown by the default path listing but cannot be
+  edited; `--list` shows only the four supported formats and the command names them instead of
+  guessing.
 
 ## Accounting
 
@@ -187,15 +204,16 @@ value; `--set` replaces one scalar value.
 `sha512` holds the published hash; `hashAlgorithm` says whether it is sha512 (Modrinth) or sha256
 (Hangar). Old entries without `source`/`hashAlgorithm` are read as Modrinth/sha512. `plugins list`
 shows the source and compares `gameVersions` with the current `server.json` core version, marking each
-managed item as supported/not (`—` for proxies). Files that are not in `content` are shown with
+managed item as supported/not (`—` for proxies). `plugins list` adds a `ТИП` column
+(`плагин`/`мод`) read from the jar metadata. Files that are not in `content` are shown with
 `ИСТОЧНИК` = `вручную` and no version. The old file on update is stored below the server directory,
 so backups and `.serverloader-plugin-backup/` are hidden from `backup create`.
 
 ## What is not done
 
-- No SpigotMC source, no manual jar upload, no datapack installation and no plugin metadata reading
-  from the jar: a managed file is trusted from the source record.
-- `plugins config` edits YAML scalars only: no list/block editing, no TOML/JSON/properties editing,
-  no new keys, no YAML lists or block scalars, and no multi-document files.
+- No SpigotMC source, no manual jar upload and no datapack installation; metadata is read from the
+  jar for plugins and mods, but a managed file is still trusted from the source record for updates.
+- `plugins config` edits existing scalars only: no new keys, no YAML sequences/block scalars or
+  multi-document files, no JSON arrays, no TOML arrays/tables, and no `.conf`/`.ini`/`.cfg` files.
 - Files placed by hand are never updated automatically; `plugins update` only walks `content`.
 - Hybrid servers need manual files; a Cardboard folder is reported as `fabric` by `adopt`.
