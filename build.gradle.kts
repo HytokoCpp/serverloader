@@ -27,6 +27,7 @@ val picocliVersion = "4.7.7"
 val gsonVersion = "2.15.0"
 val commonsCompressVersion = "1.28.0"
 val jlineVersion = "3.30.17"
+val snakeYamlVersion = "2.7"
 val junitVersion = "6.1.3"
 
 dependencies {
@@ -34,6 +35,7 @@ dependencies {
     implementation("com.google.code.gson:gson:$gsonVersion")
     implementation("org.apache.commons:commons-compress:$commonsCompressVersion")
     implementation("org.jline:jline:$jlineVersion")
+    implementation("org.yaml:snakeyaml:$snakeYamlVersion")
 
     testImplementation(platform("org.junit:junit-bom:$junitVersion"))
     testImplementation("org.junit.jupiter:junit-jupiter")

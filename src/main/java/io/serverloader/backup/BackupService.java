@@ -8,6 +8,7 @@ import io.serverloader.server.Profile;
 import io.serverloader.server.ServerLayout;
 import io.serverloader.server.ServerManifest;
 import io.serverloader.server.ServerRegistry;
+import io.serverloader.server.Worlds;
 import io.serverloader.util.AtomicFiles;
 import io.serverloader.util.Json;
 import java.io.IOException;
@@ -67,12 +68,45 @@ public final class BackupService {
     }
 
     public CreateResult create(ServerRegistry.Entry entry, int keep, Progress progress) {
+        return createArchive(entry, keep, progress, files(entry.layout().dir()),
+                backupsDir(entry.name()), null);
+    }
+
+    /** Бэкап одного мира: тот же zip-формат, но отдельная папка, чтобы не попасть в restore сервера. */
+    public CreateResult createWorld(ServerRegistry.Entry entry, Worlds.World world, int keep,
+                                    Progress progress) {
+        Path root = entry.layout().dir();
+        Path worldDir = world.dir().toAbsolutePath().normalize();
+        if (!worldDir.startsWith(root.toAbsolutePath().normalize())) {
+            throw new ServerLoaderException("Мир " + world.name() + " вне папки сервера");
+        }
+        List<Path> worldFiles = files(root).stream()
+                .filter(file -> file.toAbsolutePath().normalize().startsWith(worldDir))
+                .toList();
+        if (worldFiles.isEmpty()) {
+            throw new ServerLoaderException("В мире " + world.name() + " нет файлов для бэкапа");
+        }
+        return createArchive(entry, keep, progress, worldFiles,
+                worldBackupsDir(entry.name(), world.name()), safeName(world.name()));
+    }
+
+    public Path worldBackupsDir(String serverName, String worldName) {
+        return backupsDir(serverName).resolve("worlds").resolve(safeName(worldName));
+    }
+
+    private static String safeName(String name) {
+        String safe = name.replace('\\', '-').replace('/', '-')
+                .replaceAll("[^A-Za-z0-9._-]", "_");
+        return safe.isBlank() || safe.equals(".") || safe.equals("..") ? "world" : safe;
+    }
+
+    private CreateResult createArchive(ServerRegistry.Entry entry, int keep, Progress progress,
+                                       List<Path> files, Path backups, String suffix) {
         long started = System.nanoTime();
         ServerLayout layout = entry.layout();
         Path dir = layout.dir();
         Instant created = Instant.now();
         String stamp = STAMP.format(created);
-        List<Path> files = files(dir);
         long total = totalBytes(files, dir);
         ServerManifest manifest = entry.manifest();
         String hash = contentHash(files, dir);
@@ -89,16 +123,16 @@ public final class BackupService {
                 total,
                 hash);
 
-        Path backups = backupsDir(entry.name());
         try {
             Files.createDirectories(backups);
         } catch (IOException e) {
             throw new ServerLoaderException("Не удалось создать " + backups + ": " + e.getMessage(), e);
         }
-        Path archive = backups.resolve(stamp + ".zip");
-        int suffix = 1;
+        String name = stamp + (suffix == null ? "" : "-" + suffix);
+        Path archive = backups.resolve(name + ".zip");
+        int number = 1;
         while (Files.exists(archive)) {
-            archive = backups.resolve(stamp + "-" + suffix++ + ".zip");
+            archive = backups.resolve(name + "-" + number++ + ".zip");
         }
         Path temp = backups.resolve("." + archive.getFileName() + ".tmp-" + ProcessHandle.current().pid()
                 + "-" + System.nanoTime());

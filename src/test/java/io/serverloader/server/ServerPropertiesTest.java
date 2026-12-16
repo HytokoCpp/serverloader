@@ -87,4 +87,48 @@ class ServerPropertiesTest {
         assertEquals(null, ServerProperties.value(layout.propertiesFile(), "nope"));
         assertEquals(null, ServerProperties.value(dir.resolve("missing.properties"), "nope"));
     }
+
+    @Test
+    void removeKeepsCommentsBlankLinesAndNeighbourKeys(@TempDir Path dir) throws IOException {
+        ServerLayout layout = ServerLayout.of(dir);
+        Files.writeString(layout.propertiesFile(), """
+                # header
+                motd=keep me
+
+                enable-rcon=false
+                rcon.password=secret
+                # tail
+                server-port=25565
+                """);
+
+        ServerProperties.remove(layout, java.util.Set.of("enable-rcon", "rcon.password"));
+
+        String content = Files.readString(layout.propertiesFile());
+        assertTrue(content.contains("# header"));
+        assertTrue(content.contains("motd=keep me"));
+        assertTrue(content.contains("\n\n"));
+        assertTrue(content.contains("# tail"));
+        assertTrue(content.contains("server-port=25565"));
+        assertTrue(!content.contains("enable-rcon"));
+        assertTrue(!content.contains("rcon.password"));
+        assertEquals("keep me", ServerProperties.value(layout.propertiesFile(), "motd"));
+    }
+
+    @Test
+    void entriesFollowFileOrderAndKeepValues(@TempDir Path dir) throws IOException {
+        ServerLayout layout = ServerLayout.of(dir);
+        Files.writeString(layout.propertiesFile(), """
+                # comment
+                motd=привет
+                server-port=25565
+                empty=
+                """);
+
+        var entries = ServerProperties.entries(layout.propertiesFile());
+
+        assertEquals(java.util.List.of("motd", "server-port", "empty"),
+                java.util.List.copyOf(entries.keySet()));
+        assertEquals("привет", entries.get("motd"));
+        assertEquals("", entries.get("empty"));
+    }
 }

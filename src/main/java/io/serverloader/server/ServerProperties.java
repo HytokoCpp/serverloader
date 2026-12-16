@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -67,6 +68,30 @@ public final class ServerProperties {
             return fallback;
         }
         return fallback;
+    }
+
+    /** Все ключи в порядке файла; комментарии и пустые строки пропускаются. */
+    public static Map<String, String> entries(Path file) {
+        Map<String, String> entries = new LinkedHashMap<>();
+        if (!Files.isRegularFile(file)) {
+            return entries;
+        }
+        try {
+            for (String line : Files.readAllLines(file)) {
+                String trimmed = line.trim();
+                if (trimmed.startsWith("#") || trimmed.isEmpty()) {
+                    continue;
+                }
+                int equals = trimmed.indexOf('=');
+                if (equals > 0) {
+                    entries.put(trimmed.substring(0, equals).trim(),
+                            trimmed.substring(equals + 1).trim());
+                }
+            }
+        } catch (IOException e) {
+            throw new ServerLoaderException("Не удалось прочитать " + file + ": " + e.getMessage(), e);
+        }
+        return entries;
     }
 
     /** Значение ключа или null; комментарии и порядок строк не важны. */
@@ -132,6 +157,30 @@ public final class ServerProperties {
         try {
             AtomicFiles.writeString(file, String.join(System.lineSeparator(), result)
                     + System.lineSeparator());
+        } catch (IOException e) {
+            throw new ServerLoaderException("Не удалось записать " + file + ": " + e.getMessage(), e);
+        }
+    }
+
+    /** Удаляет только перечисленные ключи, сохраняя комментарии, пустые строки и порядок. */
+    public static void remove(ServerLayout layout, Set<String> keys) {
+        Path file = layout.propertiesFile();
+        if (!Files.isRegularFile(file)) {
+            return;
+        }
+        List<String> result = new ArrayList<>();
+        try {
+            for (String line : Files.readAllLines(file)) {
+                String trimmed = line.trim();
+                int equals = trimmed.indexOf('=');
+                if (!trimmed.startsWith("#") && !trimmed.isEmpty() && equals > 0
+                        && keys.contains(trimmed.substring(0, equals).trim())) {
+                    continue;
+                }
+                result.add(line);
+            }
+            AtomicFiles.writeString(file, String.join(System.lineSeparator(), result)
+                    + (result.isEmpty() ? "" : System.lineSeparator()));
         } catch (IOException e) {
             throw new ServerLoaderException("Не удалось записать " + file + ": " + e.getMessage(), e);
         }

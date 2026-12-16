@@ -3,22 +3,52 @@ package io.serverloader.cli;
 import java.io.PrintStream;
 import java.util.List;
 
-/** Единое оформление вывода: таблицы, галочки и предупреждения без ANSI, чтобы работало и в пайпах. */
+/** Единое оформление вывода: таблицы, галочки и цветные статусы в терминале, без ANSI в пайпах. */
 public final class Console {
+
+    private static final String RESET = "\u001b[0m";
+    private static final String GREEN = "\u001b[32m";
+    private static final String YELLOW = "\u001b[33m";
+    private static final String RED = "\u001b[31m";
+
+    private static boolean color = autoColor();
 
     private Console() {
     }
 
+    /** Цвет включается только в терминале: NO_COLOR и перенаправление вывода его выключают. */
+    public static boolean autoColor() {
+        return System.console() != null
+                && System.getenv("NO_COLOR") == null
+                && !"dumb".equalsIgnoreCase(System.getenv("TERM"));
+    }
+
+    public static void setColor(boolean enabled) {
+        color = enabled;
+    }
+
+    public static boolean color() {
+        return color;
+    }
+
+    private static String paint(String text, String code) {
+        return color ? code + text + RESET : text;
+    }
+
     public static void ok(String message) {
-        System.out.println("  [ok] " + message);
+        System.out.println("  " + paint("[ok]", GREEN) + " " + message);
     }
 
     public static void warn(String message) {
-        System.out.println("  [!] " + message);
+        System.out.println("  " + paint("[!]", YELLOW) + " " + message);
     }
 
     public static void problem(String message) {
-        System.out.println("  [x] " + message);
+        System.out.println("  " + paint("[x]", RED) + " " + message);
+    }
+
+    public static void error(String message) {
+        System.err.println("Ошибка: " + paint(message, RED));
     }
 
     public static void info(String message) {

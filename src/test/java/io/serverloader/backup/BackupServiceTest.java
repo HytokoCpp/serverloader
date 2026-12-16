@@ -14,6 +14,7 @@ import io.serverloader.server.ServerLayout;
 import io.serverloader.server.ServerManifest;
 import io.serverloader.server.ServerRegistry;
 import io.serverloader.server.SleepMain;
+import io.serverloader.server.Worlds;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -174,5 +175,26 @@ class BackupServiceTest {
             process.waitFor();
             RunningInfo.clear(ServerLayout.of(dir));
         }
+    }
+
+    @Test
+    void worldBackupContainsOnlyThatWorldAndStaysOutOfServerBackups(@TempDir Path temp)
+            throws IOException {
+        makeServer(temp);
+        Files.createDirectories(dir.resolve("world_nether"));
+        Files.writeString(dir.resolve("world_nether/level.dat"), "nether");
+        BackupService service = new BackupService(home);
+        Worlds.World world = Worlds.find(entry, "world");
+
+        BackupService.CreateResult result = service.createWorld(entry, world, 5, null);
+
+        assertTrue(result.summary().archive().toString()
+                .contains("backups/surv/worlds/world/"));
+        Set<String> entries = zipEntries(result.summary().archive());
+        assertTrue(entries.contains("world/level.dat"));
+        assertTrue(entries.contains("world/region/r.0.0.mca"));
+        assertFalse(entries.contains("world_nether/level.dat"));
+        assertFalse(entries.contains("plugins/essentials.jar"));
+        assertTrue(service.list("surv").isEmpty());
     }
 }

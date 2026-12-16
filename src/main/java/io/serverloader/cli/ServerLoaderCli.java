@@ -24,6 +24,10 @@ import picocli.CommandLine.Option;
                   serverloader rcon enable survival --stop
                   serverloader cmd survival say hello
                   serverloader console survival
+                  serverloader props survival set motd "Мой сервер"
+                  serverloader worlds survival list
+                  serverloader plugins info survival ViaVersion
+                  serverloader completion bash
                   serverloader logs survival --lines 50
                   serverloader run survival
                   serverloader list
@@ -34,6 +38,9 @@ import picocli.CommandLine.Option;
                 AdoptCommand.class,
                 BackupCommand.class,
                 PluginsCommand.class,
+                PropsCommand.class,
+                WorldsCommand.class,
+                CompletionCommand.class,
                 RconCommand.class,
                 ServiceCommand.class,
                 CmdCommand.class,
@@ -59,6 +66,10 @@ public final class ServerLoaderCli implements Runnable {
             description = "Корень утилиты (по умолчанию $SERVERLOADER_HOME или ~/.serverloader)")
     private Path homeOverride;
 
+    @Option(names = "--no-color", scope = CommandLine.ScopeType.INHERIT,
+            description = "Не использовать ANSI-цвета (также отключает переменная NO_COLOR)")
+    private boolean noColor;
+
     private Services services;
 
     @Override
@@ -74,10 +85,11 @@ public final class ServerLoaderCli implements Runnable {
     }
 
     public static void main(String[] args) {
+        Console.setColor(Console.autoColor() && !hasNoColor(args));
         CommandLine commandLine = new CommandLine(new ServerLoaderCli());
         commandLine.setExecutionExceptionHandler((exception, command, parseResult) -> {
             if (exception instanceof ServerLoaderException slException) {
-                System.err.println("Ошибка: " + slException.getMessage());
+                Console.error(slException.getMessage());
                 return slException.exitCode();
             }
             System.err.println("Непредвиденная ошибка: " + exception);
@@ -92,6 +104,15 @@ public final class ServerLoaderCli implements Runnable {
         });
         int exitCode = commandLine.execute(args);
         System.exit(exitCode);
+    }
+
+    private static boolean hasNoColor(String[] args) {
+        for (String arg : args) {
+            if ("--no-color".equals(arg)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static final class VersionProvider implements CommandLine.IVersionProvider {

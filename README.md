@@ -58,7 +58,7 @@ build/install/serverloader/bin/serverloader --help
 ./gradlew fatJar         # one executable jar in build/libs
 ```
 
-`./gradlew test` runs 264 tests and does not need the network: API responses are checked in under
+`./gradlew test` runs 278 tests and does not need the network: API responses are checked in under
 `src/test/resources/fixtures`. Gradle comes from the wrapper, nothing has to be installed.
 
 ## Usage
@@ -119,6 +119,14 @@ serverloader plugins add survival chunky --no-deps
 serverloader plugins list survival             # managed vs manually placed files
 serverloader plugins update survival           # old files under .serverloader-plugin-backup/
 serverloader plugins remove survival luckperms
+serverloader plugins info survival ViaVersion  # name, version, main, api, depend from the jar
+serverloader plugins config survival ViaVersion # config paths, existing and expected
+serverloader props survival get motd           # raw value
+serverloader props survival set motd "Мой сервер" --stop
+serverloader worlds survival list              # main world, dimensions, size, backup flag
+serverloader worlds survival backup world
+serverloader worlds survival delete world_test_nether --yes
+serverloader completion bash                   # also zsh and fish
 serverloader rcon enable survival --stop       # random password, port 25575
 serverloader rcon status survival
 serverloader cmd survival say hello           # one command through RCON
@@ -210,6 +218,18 @@ arrow keys work in a terminal. `logs [--lines N] [--follow]` reads `logs/latest.
 missing, rotated or truncated file. RCON is unencrypted and listens on all interfaces: keep the
 port behind a firewall. See [docs/rcon.md](docs/rcon.md).
 
+`props` reads and edits `server.properties` without dropping comments, blank lines or unrelated keys;
+`props <server> get [key]` and `set`/`unset` refuse a running server unless `--stop`, which stops it,
+edits and starts it again. `worlds <server> list|info|backup|delete` finds the `level-name` world,
+`DIM-1`/`DIM1`, Paper `dimensions/...`, and `*_nether`/`*_the_end` folders; delete needs `--yes` and a
+stopped server, and world backups go to `backups/<server>/worlds/<world>/` so a whole-server
+`backup restore` never sees a partial archive. `plugins info` reads `plugin.yml` and
+`paper-plugin.yml` from the installed jar and compares `depend` with installed plugin names;
+`plugins config` only prints existing and expected config paths. `completion bash|zsh|fish` prints an
+autocompletion script generated from the real command tree. Status lines are colored only in a
+terminal: `--no-color` and `NO_COLOR` disable it, redirected output stays plain. See
+[docs/daily.md](docs/daily.md).
+
 `service install|status|uninstall|list` registers the server with the native service manager:
 systemd user unit on Linux, launchd agent on macOS, `schtasks` task plus a `.cmd` launcher on Windows.
 The job runs `run` at boot/login, keeps the profile, pins absolute paths (launcher, Java,
@@ -252,8 +272,8 @@ then atomically replace the jar in the server directory. Sources without publish
 
 These are the known gaps, not a roadmap promise:
 
-- editing plugin/mod configs from the CLI, and reading plugin metadata from jars instead of trusting
-  the source record;
+- editing plugin/mod configs from the CLI (paths are shown, editing is not); metadata is read from
+  `plugin.yml`/`paper-plugin.yml` only, not from mod jars;
 - SpigotMC has no usable public API, so it is not a content source; Hangar covers only Paper,
   Velocity and Waterfall plugins, and its required `pluginDependencies` are reported but not installed;
 - autostart and crash recovery are verified end to end on macOS; on Linux and Windows they are covered
@@ -261,7 +281,8 @@ These are the known gaps, not a roadmap promise:
 - `update --to` is live-tested for Paper, Fabric, Quilt and Spigot; Spigot goes through BuildTools
   (slow and machine-dependent), Forge/NeoForge deliberately refuse because a jar rollback cannot
   restore `libraries/`;
-- no GUI, no colored output, no interactive file transfer; the console is one command per line.
+- no GUI, no interactive file transfer; the console is one command per line, colors are limited to
+  status markers.
 
 ## License
 

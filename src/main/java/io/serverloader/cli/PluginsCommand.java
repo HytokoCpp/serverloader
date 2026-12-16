@@ -3,14 +3,22 @@ package io.serverloader.cli;
 import io.serverloader.content.ContentService;
 import io.serverloader.content.Hangar;
 import io.serverloader.content.Modrinth;
+import io.serverloader.content.PluginLocator;
+import io.serverloader.content.PluginMetadata;
 import io.serverloader.server.ServerRegistry;
 import io.serverloader.util.Text;
 import io.serverloader.util.Versions;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.Callable;
+import java.util.stream.Stream;
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
@@ -20,7 +28,7 @@ import picocli.CommandLine.Parameters;
 @Command(name = "plugins", description = "Плагины и моды из Modrinth и Hangar",
         subcommands = {PluginsCommand.Search.class, PluginsCommand.Add.class,
                 PluginsCommand.ListInstalled.class, PluginsCommand.Remove.class,
-                PluginsCommand.Update.class})
+                PluginsCommand.Update.class, PluginsCommand.Info.class, PluginsCommand.Config.class})
 public final class PluginsCommand extends BaseCommand implements Callable<Integer> {
 
     private static final List<String> LOADERS = List.of(
@@ -265,6 +273,147 @@ public final class PluginsCommand extends BaseCommand implements Callable<Intege
             Console.line("");
             Console.line("Обновить: serverloader plugins update " + entry.name());
             return 0;
+        }
+    }
+
+
+    @Command(name = "info", description = "Метаданные плагина из plugin.yml/paper-plugin.yml")
+    public static final class Info extends BaseCommand implements Callable<Integer> {
+
+        @Parameters(index = "0", paramLabel = "<server>", description = "Имя сервера или путь")
+        private String server;
+
+        @Parameters(index = "1", paramLabel = "<slug|file>", description = "Slug, имя или файл плагина")
+        private String reference;
+
+        @Override
+        public Integer call() {
+            ServerRegistry.Entry entry = requireManagedServer(server);
+            PluginLocator.Located located = PluginLocator.locate(entry, reference);
+            PluginMetadata metadata = located.metadata();
+            Console.line("Плагин:  " + metadata.name());
+            Console.info("файл:    " + located.jar());
+            Console.info("формат:  " + metadata.format());
+            Console.info("версия:  " + metadata.version());
+            Console.info("main:    " + (metadata.main() == null ? "—" : metadata.main()));
+            Console.info("api:     " + (metadata.apiVersion() == null ? "—" : metadata.apiVersion()));
+            if (metadata.bootstrapper() != null || metadata.loader() != null) {
+                Console.info("paper:   bootstrapper=" + value(metadata.bootstrapper())
+                        + ", loader=" + value(metadata.loader()));
+            }
+            Console.info("depend:  " + (metadata.depend().isEmpty() ? "—"
+                    : String.join(", ", metadata.depend())));
+            Console.info("softdepend: " + (metadata.softdepend().isEmpty() ? "—"
+                    : String.join(", ", metadata.softdepend())));
+
+            Set<String> installed = new LinkedHashSet<>();
+            for (PluginMetadata plugin : PluginLocator.installed(entry)) {
+                installed.add(plugin.name().toLowerCase(Locale.ROOT));
+            }
+            List<String> missing = metadata.depend().stream()
+                    .filter(name -> !name.equalsIgnoreCase(metadata.name()))
+                    .filter(name -> !installed.contains(name.toLowerCase(Locale.ROOT)))
+                    .toList();
+            if (missing.isEmpty()) {
+                Console.ok("Обязательные зависимости на месте");
+            } else {
+                Console.warn("Не установлены required-зависимости: " + String.join(", ", missing));
+            }
+            return 0;
+        }
+
+        private static String value(String text) {
+            return text == null ? "—" : text;
+        }
+    }
+
+    @Command(name = "config", description = "Пути к конфигам плагина (без редактирования)")
+    public static final class Config extends BaseCommand implements Callable<Integer> {
+
+        private static final Set<String> CONFIG_EXTENSIONS = Set.of(
+                "yml", "yaml", "json", "toml", "conf", "properties", "ini", "cfg");
+
+        @Parameters(index = "0", paramLabel = "<server>", description = "Имя сервера или путь")
+        private String server;
+
+        @Parameters(index = "1", paramLabel = "<slug>", description = "Slug, имя или файл плагина")
+        private String reference;
+
+        @Override
+        public Integer call() {
+            ServerRegistry.Entry entry = requireManagedServer(server);
+            PluginLocator.Located located = PluginLocator.locate(entry, reference);
+            PluginMetadata metadata = located.metadata();
+            Path root = entry.layout().dir();
+            Path content = root.resolve(located.folder());
+            String jarBase = located.jar().getFileName().toString()
+                    .replaceFirst("(?i)\\.jar$", "");
+            Set<Path> dirs = new LinkedHashSet<>();
+            String referenceName = Path.of(reference).getFileName().toString();
+            for (String name : List.of(metadata.name(), referenceName, jarBase)) {
+                dirs.add(content.resolve(name));
+                dirs.add(root.resolve("config").resolve(name));
+            }
+
+            List<List<String>> existing = new ArrayList<>();
+            Set<Path> expected = new LinkedHashSet<>();
+            for (Path dir : dirs) {
+                if (Files.isDirectory(dir)) {
+                    try (Stream<Path> walk = Files.walk(dir, 2)) {
+                        walk.filter(Files::isRegularFile)
+                                .filter(file -> configFile(file.getFileName().toString()))
+                                .sorted()
+                                .forEach(file -> existing.add(List.of(
+                                        root.relativize(file).toString(),
+                                        Text.bytes(size(file)),
+                                        Text.timestamp(modified(file)) + " UTC")));
+                    } catch (IOException e) {
+                        throw new ServerLoaderException("Не удалось прочитать " + dir + ": "
+                                + e.getMessage(), e);
+                    }
+                } else {
+                    Path config = dir.resolve("config.yml");
+                    if (!Files.isRegularFile(config)) {
+                        expected.add(config);
+                    }
+                }
+            }
+            Console.line("Плагин: " + metadata.name() + " (" + located.jar().getFileName() + ")");
+            if (existing.isEmpty()) {
+                Console.info("существующих конфигов не найдено");
+            } else {
+                Console.line("");
+                Console.line("Существующие конфиги:");
+                Console.table(List.of("ПУТЬ", "РАЗМЕР", "ИЗМЕНЁН"), existing);
+            }
+            if (!expected.isEmpty()) {
+                Console.line("");
+                Console.line("Ожидаемые пути (появятся после первого запуска плагина):");
+                expected.forEach(path -> Console.line("  " + root.relativize(path)));
+            }
+            return 0;
+        }
+
+        private static boolean configFile(String name) {
+            int dot = name.lastIndexOf('.');
+            return dot > 0 && CONFIG_EXTENSIONS.contains(
+                    name.substring(dot + 1).toLowerCase(Locale.ROOT));
+        }
+
+        private static long size(Path file) {
+            try {
+                return Files.size(file);
+            } catch (IOException e) {
+                return 0;
+            }
+        }
+
+        private static java.time.Instant modified(Path file) {
+            try {
+                return Files.getLastModifiedTime(file).toInstant();
+            } catch (IOException e) {
+                return null;
+            }
         }
     }
 
