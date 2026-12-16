@@ -1,5 +1,7 @@
 # serverloader
 
+[![build](https://github.com/HytokoCpp/serverloader/actions/workflows/build.yml/badge.svg)](https://github.com/HytokoCpp/serverloader/actions/workflows/build.yml)
+
 Console tool for Minecraft servers. It creates a server directory, downloads the server core,
 installs the JDK that core needs and runs the server with it.
 
