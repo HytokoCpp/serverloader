@@ -30,10 +30,15 @@ class ServiceUnitsTest {
         String content = unit.content();
         assertTrue(content.contains("[Unit]\nDescription=ServerLoader: surv\n"
                 + "After=network-online.target\nWants=network-online.target\n"));
-        assertTrue(content.contains("WorkingDirectory=\"" + spec.serverDir() + "\""));
-        assertTrue(content.contains("Environment=\"SERVERLOADER_HOME=" + spec.home() + "\""));
-        assertTrue(content.contains("ExecStart=\"" + spec.appHome().resolve("bin/serverloader")
-                + "\" run \"surv\" --profile \"default\" --java \"" + spec.javaPath() + "\""));
+        assertTrue(content.contains("WorkingDirectory=" + ServiceUnits.quote(
+                spec.serverDir().toString())));
+        assertTrue(content.contains("Environment=" + ServiceUnits.quote(
+                "SERVERLOADER_HOME=" + spec.home())));
+        assertTrue(content.contains("ExecStart=" + ServiceUnits.quote(
+                spec.appHome().resolve("bin/serverloader").toString())
+                + " run " + ServiceUnits.quote("surv") + " --profile "
+                + ServiceUnits.quote("default") + " --java "
+                + ServiceUnits.quote(spec.javaPath().toString())));
         assertTrue(content.contains("Restart=on-failure\nRestartSec=10\nTimeoutStopSec=180\n"));
         assertTrue(content.endsWith("WantedBy=default.target\n"));
     }
@@ -59,9 +64,10 @@ class ServiceUnitsTest {
 
         String content = ServiceUnits.forPlatform(ServicePlatform.LINUX, spec).content();
 
-        assertTrue(content.contains("WorkingDirectory=\"" + spaced.resolve("sl home")
-                .resolve("servers").resolve("my surv") + "\""));
-        assertTrue(content.contains("run \"my surv\" --profile \"default profile\""));
+        assertTrue(content.contains("WorkingDirectory=" + ServiceUnits.quote(
+                spaced.resolve("sl home").resolve("servers").resolve("my surv").toString())));
+        assertTrue(content.contains("run " + ServiceUnits.quote("my surv") + " --profile "
+                + ServiceUnits.quote("default profile")));
         assertEquals("a%%b", ServiceUnits.quote("a%b").replace("\"", ""));
     }
 
