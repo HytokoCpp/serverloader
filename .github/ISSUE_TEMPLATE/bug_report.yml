@@ -1,0 +1,30 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: Command you ran, what you expected and what you got.
+      placeholder: |
+        serverloader create test --core paper --version latest
+        expected: server created
+        got: ...
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: Console output or `serverloader doctor`.
+      render: shell
+    validations:
+      required: false
+  - type: input
+    id: version
+    attributes:
+      label: Version and OS
+      placeholder: serverloader 0.1.0-SNAPSHOT, macOS 15 / JDK 25
+    validations:
+      required: true

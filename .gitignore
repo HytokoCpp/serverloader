@@ -31,3 +31,9 @@ bin/
 ### Gradle ###
 .gradle/
 build/
+
+### ServerLoader ###
+.DS_Store
+*.log
+/servers/
+/.serverloader/

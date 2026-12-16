@@ -1,56 +1,57 @@
-# Спецификация ServerLoader (milestone 1)
+# Specification (milestone 1)
 
-Сжатое изложение согласованной спецификации: что считается готовым продуктом и какие решения
-приняты. Полная версия — в брифе milestone 1; здесь то, по чему проверяется реализация.
+Condensed version of the agreed specification: what counts as done and which decisions were made.
 
-## 1. Продукт
+## 1. Product
 
-Кроссплатформенная консольная утилита (macOS, Linux, Windows) для обычного пользователя:
-готовит окружение, скачивает серверное ядро Minecraft, настраивает и запускает сервер.
-Все пути — `java.nio.file.Path`; никаких вызовов shell-утилит, поэтому Windows работает так же.
+A cross-platform console tool (macOS, Linux, Windows) for a regular user: it prepares the
+environment, downloads a Minecraft server core, configures and runs the server. All paths go
+through `java.nio.file.Path`; no shell utilities are invoked, so Windows behaves the same way.
 
-## 2. Дом утилиты
+## 2. Tool home
 
-`$SERVERLOADER_HOME`, по умолчанию `~/.serverloader` (`%USERPROFILE%\.serverloader` на Windows):
+`$SERVERLOADER_HOME`, `~/.serverloader` by default (`%USERPROFILE%\.serverloader` on Windows):
 
 ```
-javas/<major>/   JDK
-servers/<name>/  серверы
-cache/           проверенные загрузки
+javas/<major>/   JDKs
+servers/<name>/  servers
+cache/           verified downloads
 config.json      {"schema":1, "defaultJava":<major|null>}
 ```
 
-Отдельный сервер может жить в произвольной папке (`create --dir`).
+A server can live in an arbitrary directory (`create --dir`).
 
 ## 3. Java
 
-- Источник JDK — Adoptium Temurin: `https://api.adoptium.net/v3/assets/latest/{feature}/hotspot?os=&architecture=&image_type=jdk&vendor=eclipse`,
-  оттуда `package.link` + `package.checksum` (sha256). Распаковка в `javas/<major>/`.
-- Дефолт «с запасом» — самая новая известная версия (сейчас 25).
-- Приоритет выбора для запуска: `--java` → требование ядра → `config.json defaultJava` →
-  самая новая установленная → системная из PATH.
-- Требование ядра: Vanilla — `javaVersion.majorVersion` из version json; остальные — таблица
-  по версии игры; Velocity — по своей версии.
-- Нет нужной Java — не падать, а сказать какая нужна и предложить `java install <major>`.
-- Команды: `java list`, `java install [major]`, `java default <major|auto>`, `java path <major>`.
+- JDK source: Adoptium Temurin,
+  `https://api.adoptium.net/v3/assets/latest/{feature}/hotspot?os=&architecture=&image_type=jdk&vendor=eclipse`,
+  `package.link` plus `package.checksum` (sha256). Unpacked into `javas/<major>/`.
+- Default is the newest known version (currently 25), so a JDK is installed "with headroom".
+- Selection order for a run: `--java`, core requirement, `config.json defaultJava`, newest JDK in
+  `javas/`, `java` from `PATH`.
+- Core requirement: Vanilla uses `javaVersion.majorVersion` from the version JSON; other cores use
+  a table keyed by the game version (`1.16` and older → 8, `1.17` → 16, `1.18`–`1.20.4` → 17,
+  `1.20.5`–`1.21.x` → 21, `26.x` → 25); Velocity 3.x → 17, 4.x → 21.
+- A missing JDK is not a hard failure: the message names the version and suggests `java install <major>`.
+- Commands: `java list`, `java install [major]`, `java default <major|auto>`, `java path <major>`.
 
-## 4. Ядра (ровно пять)
+## 4. Cores (exactly five)
 
-| id | Источник | Контрольная сумма | Особенность |
+| id | Source | Checksum | Notes |
 | --- | --- | --- | --- |
-| vanilla | Mojang version_manifest_v2 → version json | sha1 | без билдов |
-| paper | `fill.papermc.io/v3/projects/paper` | sha256 | v2 API выключен (410) |
-| purpur | `api.purpurmc.org/v2/purpur` | md5 | md5 выдаётся на конкретный билд |
-| fabric | `meta.fabricmc.net` + инсталлятор Maven Fabric | sha1 | установка инсталлятором, «build» = версия загрузчика |
-| velocity | `fill.papermc.io/v3/projects/velocity` | sha256 | прокси, без `nogui` |
+| vanilla | Mojang `version_manifest_v2` → version JSON | sha1 | no builds |
+| paper | `fill.papermc.io/v3/projects/paper` | sha256 | v2 API is retired (410) |
+| purpur | `api.purpurmc.org/v2/purpur` | md5 | md5 is published per build |
+| fabric | `meta.fabricmc.net` + Fabric installer from Maven | sha1 | installed by the installer, `build` is the loader version |
+| velocity | `fill.papermc.io/v3/projects/velocity` | sha256 | proxy, no `nogui` |
 
-Абстракция: `CoreProvider.listVersions()`, `.listBuilds(version)`, `.resolve(version, build)` →
-`CoreArtifact{url, checksum(algo+value), javaMajor, build, kind}`. Все скачивания — в `cache/`
-с проверкой суммы и атомарной подменой файла.
+Abstraction: `CoreProvider.listVersions()`, `.listBuilds(version)`, `.resolve(version, build)` →
+`CoreArtifact{url, checksum(algo+value), javaMajor, build, kind}`. Every download goes to `cache/`,
+is verified against its checksum and only then atomically replaces the server jar.
 
-Вне milestone 1: forge, neoforge, quilt, spigot/BuildTools, folia, bungeecord, waterfall.
+Out of milestone 1: forge, neoforge, quilt, spigot/BuildTools, folia, bungeecord, waterfall.
 
-## 5. Манифест и профили
+## 5. Manifest and profiles
 
 `servers/<name>/server.json`, schema 1:
 
@@ -63,56 +64,58 @@ config.json      {"schema":1, "defaultJava":<major|null>}
    "jvmArgs":[],"serverArgs":[],"port":null,"autoRestart":false,"restartDelaySec":10}}}
 ```
 
-- Профили — разные наборы памяти/Java/аргументов у одного сервера. Команды `profiles list|add|set|remove|use`.
-- Папка без `server.json` — чужой сервер: `list` помечает её как unmanaged и не меняет.
-  Автоматическое подключение чужих серверов (`adopt`) — milestone 2.
-- Команды: `create`, `list`, `update`, `profiles *`, `eula *`.
+- Profiles hold memory, Java, JVM and server arguments; commands:
+  `profiles list|add|set|remove|use`.
+- A directory without `server.json` is somebody else's server: `list` shows it as unmanaged and
+  never modifies it. Adopting foreign servers is milestone 2.
+- Commands: `create`, `list`, `update`, `profiles *`, `eula *`.
 
-## 6. Запуск
+## 6. Running
 
-`java <jvmArgs> -Xms<min> -Xmx<max> -jar <jar> <serverArgs> [nogui]`, где `nogui` добавляется всем
-ядрам кроме Velocityи и не дублируется, если уже есть в `serverArgs`.
+`java <jvmArgs> -Xms<min> -Xmx<max> -jar <absolute path to jar> <serverArgs> [nogui]`; `nogui` is
+added for every core except Velocity and is not duplicated if already present in `serverArgs`.
 
-- stdout/stderr сервера идут в консоль как есть, stdin прокидывается в сервер.
-- Ctrl-C (SIGINT) → shutdown-hook пишет в stdin `stop`, ждёт выхода (до 120s), затем завершает
-  принудительно; код выхода утилиты — 0.
-- Автоперезапуск по профилю: только для ненулевого выхода, задержка `restartDelaySec` удваивается,
-  максимум 300s и 10 попыток, каждая попытка отмечается в логе.
-- `stop` использует SIGTERM (сервер сохраняет мир и выходит), ждёт 120s, затем SIGKILL.
-- `status` читает pid-файл и дополнительно проверяет командную строку процесса, чтобы
-  переиспользованный PID не считался живым сервером.
-- `restart` останавливает и поднимает сервер в фоне, лог — `logs/latest.log`.
-- EULA: `eula=true` только при явном `--accept-eula` или `eula accept <name>`; без этого `run`
-  отказывается стартовать с понятным сообщением.
+- Server stdout/stderr go to the console as they are, stdin is forwarded to the server.
+- Ctrl-C (SIGINT) runs a shutdown hook: it writes `stop` to stdin, waits for the exit (up to 120s),
+  then destroys the process. The tool exits with code 0.
+- Auto restart from the profile applies to non-zero exits only; the delay doubles per attempt,
+  capped at 300s and 10 attempts, every attempt is logged.
+- `stop` uses SIGTERM (the server saves the world and exits), waits 120s, then SIGKILL.
+- `status` reads the pid file and additionally checks the process command line, so a reused PID is
+  never reported as a live server.
+- `restart` stops the server and starts it in the background, output goes to `logs/latest.log`.
+- EULA: `eula=true` only after an explicit `--accept-eula` or `eula accept <name>`; otherwise `run`
+  refuses to start with an explanation.
 
-## 7. Окружение
+## 7. Environment checks
 
-`doctor` — таблица проверок: дом и права на запись, свободное место, JDK в `javas/`, Java в PATH,
-Java по умолчанию, для каждого сервера наличие jar/EULA и занятость порта. Код выхода 1 при проблемах.
+`doctor` prints a table: home and write permissions, free space, JDKs in `javas/`, `java` in `PATH`,
+default Java, and per server the presence of the jar, the EULA state and the port. Exit code 1 when
+something is wrong.
 
-`setup` — создаёт дом, `cache/`, `config.json`, ставит JDK по умолчанию (`--skip-java` — без скачивания).
+`setup` creates the home, `cache/`, `config.json` and installs the default JDK (`--skip-java` skips
+the download).
 
-`list` — таблица: имя, ядро, версия, build, java, профиль по умолчанию, статус (работает/остановлен);
-чужие папки — отдельным блоком.
+`list` prints name, core, version, build, java, default profile and status; unmanaged directories
+are listed separately.
 
-## 8. Обновление
+## 8. Update
 
-`update <name> [--build N]` меняет только jar ядра и `server.json`. Мир, плагины, конфиги и
-`server.properties` не трогаются. Порядок: скачать в `cache/` → проверить сумму → атомарно
-подменить jar. Если сервер запущен — отказ с сообщением. Для Vanilla билдов нет, поэтому
-`update` там идемпотентен и подсказывает, если вышла новая версия игры.
+`update <name> [--build N]` replaces the core jar and `server.json` only. Worlds, plugins, configs
+and `server.properties` are not touched. Order: download to `cache/`, verify the checksum, atomically
+replace the jar. A running server makes the command refuse.
 
-## 9. Распространение
+## 9. Distribution
 
-Основной артефакт — `installDist` (Gradle application plugin): `bin/serverloader`, `lib/*.jar`
-и тонкие лаунчеры `bin/serverloader.sh` / `bin/serverloader.bat`, которые ищут Java в `javas/`,
-затем в PATH и подсказывают установку, если Java нет. Нативные бинарники (jpackage) и GraalVM —
-не в этом milestone.
+The main artifact is `installDist` (Gradle application plugin): `bin/serverloader`, `lib/*.jar` and
+thin launchers `bin/serverloader.sh` / `bin/serverloader.bat` that look for Java in `javas/`, then in
+`PATH`, and explain how to install Java when nothing is found. Native images (jpackage) and GraalVM
+are out of scope.
 
-## 10. Тесты
+## 10. Tests
 
-- JUnit 5 без сети на фикстурах `src/test/resources/fixtures`: манифест Mojang, version json,
-  билды Paper и Velocity, Purpur, Fabric meta, Adoptium; сравнение версий, таблица Java,
-  память, профили и `server.json`, eula, `server.properties`, выбор Java по приоритету,
-  сборка командной строки запуска, распаковка архивов.
-- Smoke-тест с сетью: `create` + `run` до строки `Done` + `stop` для paper, fabric и velocity.
+- JUnit 5, offline, against fixtures in `src/test/resources/fixtures` taken from live API responses:
+  Mojang manifest and version JSON, Paper and Velocity builds, Purpur, Fabric meta, Adoptium.
+  Covered: version comparison, Java table, memory parsing, profiles and `server.json`, EULA,
+  `server.properties`, Java selection order, launch command line, archive extraction.
+- Smoke test with network: `create` + `run` until `Done` + `stop` for paper, fabric and velocity.
