@@ -10,13 +10,14 @@ import java.util.HexFormat;
 import java.util.Locale;
 import java.util.Objects;
 
-/**
- * Контрольные суммы скачанных файлов: Mojang отдаёт sha1, PaperMC — sha256.
- * Все значения сравниваются в нижнем регистре, чтобы hex из разных API был совместим.
- */
+/** Контрольные суммы файлов и байтов: Mojang отдаёт sha1, PaperMC — sha256, Purpur — md5. */
 public final class Hashing {
 
     private Hashing() {
+    }
+
+    public static String md5(Path file) throws IOException {
+        return digest(file, "MD5");
     }
 
     public static String sha1(Path file) throws IOException {
@@ -27,6 +28,10 @@ public final class Hashing {
         return digest(file, "SHA-256");
     }
 
+    public static String md5(byte[] data) {
+        return digest(data, "MD5");
+    }
+
     public static String sha1(byte[] data) {
         return digest(data, "SHA-1");
     }
@@ -35,7 +40,7 @@ public final class Hashing {
         return digest(data, "SHA-256");
     }
 
-    /** Сравнивает вычисленную сумму с ожидаемой без учёта регистра; пустая ожидаемая сумма — ошибка вызывающего. */
+    /** Сравнивает две hex-суммы без учёта регистра и внешних пробелов. */
     public static boolean matches(String actual, String expected) {
         Objects.requireNonNull(actual, "actual");
         Objects.requireNonNull(expected, "expected");
