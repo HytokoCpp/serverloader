@@ -58,7 +58,7 @@ build/install/serverloader/bin/serverloader --help
 ./gradlew fatJar         # one executable jar in build/libs
 ```
 
-`./gradlew test` runs 278 tests and does not need the network: API responses are checked in under
+`./gradlew test` runs 282 tests and does not need the network: API responses are checked in under
 `src/test/resources/fixtures`. Gradle comes from the wrapper, nothing has to be installed.
 
 ## Usage

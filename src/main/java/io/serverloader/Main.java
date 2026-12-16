@@ -1,16 +1,18 @@
 package io.serverloader;
 
-/**
- * Точка входа загрузчика. Пока печатает только версию и подсказку:
- * набор команд CLI согласуется отдельно, чтобы не зафиксировать UX раньше времени.
- */
+import io.serverloader.cli.ServerLoaderCli;
+
+/** Точка входа для запуска из IDE: тот же CLI, что и в дистрибутиве. */
 public final class Main {
 
     private Main() {
     }
 
+    public static int run(String[] args) {
+        return ServerLoaderCli.run(args);
+    }
+
     public static void main(String[] args) {
-        System.out.println("ServerLoader " + Version.display());
-        System.out.println("Команды CLI ещё не подключены. См. README.md.");
+        System.exit(run(args));
     }
 }

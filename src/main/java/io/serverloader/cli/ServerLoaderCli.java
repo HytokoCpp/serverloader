@@ -85,6 +85,11 @@ public final class ServerLoaderCli implements Runnable {
     }
 
     public static void main(String[] args) {
+        System.exit(run(args));
+    }
+
+    /** Разбор и выполнение без System.exit: используется Main в IDE и тестами. */
+    public static int run(String[] args) {
         Console.setColor(Console.autoColor() && !hasNoColor(args));
         CommandLine commandLine = new CommandLine(new ServerLoaderCli());
         commandLine.setExecutionExceptionHandler((exception, command, parseResult) -> {
@@ -102,8 +107,7 @@ public final class ServerLoaderCli implements Runnable {
             exception.getCommandLine().usage(System.err);
             return 2;
         });
-        int exitCode = commandLine.execute(args);
-        System.exit(exitCode);
+        return commandLine.execute(args);
     }
 
     private static boolean hasNoColor(String[] args) {
