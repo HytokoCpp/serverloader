@@ -3,8 +3,11 @@ package io.serverloader.cli;
 import io.serverloader.content.ContentService;
 import io.serverloader.content.Hangar;
 import io.serverloader.content.Modrinth;
+import io.serverloader.content.PluginConfigs;
 import io.serverloader.content.PluginLocator;
 import io.serverloader.content.PluginMetadata;
+import io.serverloader.run.ProcessControl;
+import io.serverloader.server.ServerManifest;
 import io.serverloader.server.ServerRegistry;
 import io.serverloader.util.Text;
 import io.serverloader.util.Versions;
@@ -310,16 +313,75 @@ public final class PluginsCommand extends BaseCommand implements Callable<Intege
             for (PluginMetadata plugin : PluginLocator.installed(entry)) {
                 installed.add(plugin.name().toLowerCase(Locale.ROOT));
             }
-            List<String> missing = metadata.depend().stream()
+            List<String> missing = new ArrayList<>(metadata.depend().stream()
                     .filter(name -> !name.equalsIgnoreCase(metadata.name()))
                     .filter(name -> !installed.contains(name.toLowerCase(Locale.ROOT)))
-                    .toList();
+                    .toList());
+            ServerManifest.Content hangarContent = hangarContent(entry, located, reference);
+            if (hangarContent != null) {
+                try {
+                    Hangar.Version version = services().hangar()
+                            .version(hangarContent.slug(), hangarContent.version());
+                    String platform = hangarContent.platform() == null
+                            ? targetPlatform(entry) : hangarContent.platform();
+                    List<Hangar.Dependency> dependencies = version.dependencies().stream()
+                            .filter(dependency -> dependency.platform() == null
+                                    || dependency.platform().equalsIgnoreCase(platform))
+                            .toList();
+                    if (!dependencies.isEmpty()) {
+                        Console.info("Hangar platformDependencies (" + platform + "):");
+                        for (Hangar.Dependency dependency : dependencies) {
+                            Console.info("  " + dependency.name()
+                                    + (dependency.required() ? " — required" : " — optional"));
+                            if (dependency.required()
+                                    && !installed.contains(dependency.name().toLowerCase(Locale.ROOT))) {
+                                missing.add(dependency.name());
+                            }
+                        }
+                    }
+                } catch (RuntimeException e) {
+                    Console.warn("Hangar не отдал platformDependencies: " + firstLine(e));
+                }
+            }
             if (missing.isEmpty()) {
                 Console.ok("Обязательные зависимости на месте");
             } else {
-                Console.warn("Не установлены required-зависимости: " + String.join(", ", missing));
+                Console.warn("Не установлены required-зависимости: "
+                        + String.join(", ", new LinkedHashSet<>(missing)));
             }
             return 0;
+        }
+
+        private static ServerManifest.Content hangarContent(ServerRegistry.Entry entry,
+                                                      PluginLocator.Located located,
+                                                      String reference) {
+            String file = located.jar().toAbsolutePath().normalize().toString();
+            for (ServerManifest.Content content : entry.manifest().content()) {
+                if (!content.hangar()) {
+                    continue;
+                }
+                Path path = entry.layout().dir().resolve(content.file())
+                        .toAbsolutePath().normalize();
+                if (path.toString().equals(file)
+                        || content.slug().equalsIgnoreCase(reference)
+                        || content.name().equalsIgnoreCase(reference)) {
+                    return content;
+                }
+            }
+            return null;
+        }
+
+        private static String targetPlatform(ServerRegistry.Entry entry) {
+            String core = entry.manifest().core() == null ? null : entry.manifest().core().id();
+            return io.serverloader.content.ContentTarget.forCore(core)
+                    .map(io.serverloader.content.ContentTarget::hangarPlatform)
+                    .orElse("PAPER");
+        }
+
+        private static String firstLine(RuntimeException e) {
+            String message = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+            int newline = message.indexOf('\n');
+            return newline < 0 ? message : message.substring(0, newline);
         }
 
         private static String value(String text) {
@@ -327,7 +389,8 @@ public final class PluginsCommand extends BaseCommand implements Callable<Intege
         }
     }
 
-    @Command(name = "config", description = "Пути к конфигам плагина (без редактирования)")
+
+    @Command(name = "config", description = "Конфиги плагина: пути, ключи и точечная правка YAML")
     public static final class Config extends BaseCommand implements Callable<Integer> {
 
         private static final Set<String> CONFIG_EXTENSIONS = Set.of(
@@ -339,25 +402,144 @@ public final class PluginsCommand extends BaseCommand implements Callable<Intege
         @Parameters(index = "1", paramLabel = "<slug>", description = "Slug, имя или файл плагина")
         private String reference;
 
+        @Option(names = "--list", description = "Показать YAML-конфиги и их ключи верхнего уровня")
+        private boolean list;
+
+        @Option(names = "--get", paramLabel = "<key>", description = "Напечатать значение ключа")
+        private String getKey;
+
+        @Option(names = "--set", arity = "2", paramLabel = "<key> <value>",
+                description = "Заменить скалярное значение ключа")
+        private String[] set;
+
+        @Option(names = "--dry-run", description = "Показать diff и ничего не менять")
+        private boolean dryRun;
+
+        @Option(names = "--stop", description = "Остановить запущенный сервер, изменить и запустить")
+        private boolean stop;
+
+        @Option(names = "--profile", paramLabel = "<profile>",
+                description = "Профиль для повторного запуска")
+        private String profileName;
+
+        @Option(names = "--java", paramLabel = "<major|path>",
+                description = "Java для повторного запуска")
+        private String java;
+
         @Override
         public Integer call() {
             ServerRegistry.Entry entry = requireManagedServer(server);
             PluginLocator.Located located = PluginLocator.locate(entry, reference);
+            int modes = (list ? 1 : 0) + (getKey != null ? 1 : 0) + (set != null ? 1 : 0);
+            if (modes > 1) {
+                throw new ServerLoaderException("Выберите один режим: --list, --get или --set");
+            }
+            if (set != null && set.length != 2) {
+                throw new ServerLoaderException("--set требует ключ и значение: --set <key> <value>");
+            }
+            List<Path> yaml = PluginConfigs.files(entry, located, reference);
+            if (list) {
+                list(entry, located, yaml);
+                return 0;
+            }
+            if (getKey != null) {
+                if (yaml.isEmpty()) {
+                    throw new ServerLoaderException("У плагина нет YAML-конфигов: сначала запустите"
+                            + " сервер один раз");
+                }
+                Console.line(getKey + " = " + PluginConfigs.get(yaml, getKey));
+                return 0;
+            }
+            if (set != null) {
+                edit(entry, located, yaml, set[0], set[1], dryRun, stop, profileName, java);
+                return 0;
+            }
+            listPaths(entry, located);
+            return 0;
+        }
+
+        private void list(ServerRegistry.Entry entry, PluginLocator.Located located,
+                          List<Path> yaml) {
+            if (yaml.isEmpty()) {
+                Console.line("YAML-конфигов нет. Ожидаемые пути:");
+                for (Path dir : PluginConfigs.expectedDirs(entry, located, reference)) {
+                    Console.line("  " + entry.layout().dir().relativize(dir.resolve("config.yml")));
+                }
+                return;
+            }
+            for (Path file : yaml) {
+                Console.line(entry.layout().dir().relativize(file).toString());
+                List<String> keys = PluginConfigs.topLevelKeys(file);
+                Console.info(keys.isEmpty() ? "  (пусто)" : "  ключи: " + String.join(", ", keys));
+            }
+        }
+
+        private void edit(ServerRegistry.Entry entry, PluginLocator.Located located,
+                          List<Path> yaml, String key, String value, boolean dryRun,
+                          boolean allowStop, String profileName, String java) {
+            if (yaml.isEmpty()) {
+                throw new ServerLoaderException("У плагина нет YAML-конфигов: сначала запустите"
+                        + " сервер один раз");
+            }
+            boolean running = ProcessControl.isRunning(entry.layout());
+            if (running && !allowStop && !dryRun) {
+                throw new ServerLoaderException("Сервер " + entry.name() + " запущен — остановите его:"
+                        + " serverloader stop " + entry.name()
+                        + " (или добавьте --stop: утилита остановит, изменит и запустит снова)");
+            }
+            PluginConfigs.Edit edit = PluginConfigs.edit(yaml, key, value);
+            if (dryRun) {
+                Console.line(edit.diff());
+                Console.info("--dry-run: файл не изменён");
+                return;
+            }
+            ServerLaunch launch = null;
+            RuntimeException failure = null;
+            if (running && allowStop) {
+                launch = ServerLaunch.prepare(services(), entry, profileName, java);
+                Console.info("Останавливаю " + entry.name() + " перед правкой...");
+                ProcessControl.StopResult result = ProcessControl.stop(entry.layout());
+                if (result == ProcessControl.StopResult.FAILED) {
+                    throw new ServerLoaderException("Не удалось остановить сервер " + entry.name());
+                }
+                if (result == ProcessControl.StopResult.FORCED) {
+                    Console.warn("Сервер не остановился штатно — процесс снят принудительно");
+                }
+            }
+            try {
+                Path backup = PluginConfigs.backup(entry.layout(), edit.file());
+                PluginConfigs.write(edit);
+                Console.ok("Изменено: " + entry.layout().dir().relativize(edit.file())
+                        + ":" + edit.line() + " (" + edit.oldValue() + " → " + edit.newValue() + ")");
+                Console.info("копия: " + entry.layout().dir().relativize(backup));
+            } catch (RuntimeException e) {
+                failure = e;
+                throw e;
+            } finally {
+                if (launch != null) {
+                    try {
+                        ServerLaunch.Started started = launch.start();
+                        Console.ok("Сервер " + entry.name() + " снова запущен в фоне, pid "
+                                + started.pid());
+                        Console.info("лог: " + entry.layout().latestLog());
+                    } catch (RuntimeException e) {
+                        if (failure != null) {
+                            failure.addSuppressed(e);
+                        } else {
+                            throw new ServerLoaderException("Изменение записано, но сервер не удалось"
+                                    + " запустить: " + e.getMessage(), e);
+                        }
+                    }
+                }
+            }
+        }
+
+        private void listPaths(ServerRegistry.Entry entry, PluginLocator.Located located) {
             PluginMetadata metadata = located.metadata();
             Path root = entry.layout().dir();
-            Path content = root.resolve(located.folder());
-            String jarBase = located.jar().getFileName().toString()
-                    .replaceFirst("(?i)\\.jar$", "");
-            Set<Path> dirs = new LinkedHashSet<>();
-            String referenceName = Path.of(reference).getFileName().toString();
-            for (String name : List.of(metadata.name(), referenceName, jarBase)) {
-                dirs.add(content.resolve(name));
-                dirs.add(root.resolve("config").resolve(name));
-            }
-
             List<List<String>> existing = new ArrayList<>();
             Set<Path> expected = new LinkedHashSet<>();
-            for (Path dir : dirs) {
+            for (Path dir : PluginConfigs.expectedDirs(entry, located, reference)) {
                 if (Files.isDirectory(dir)) {
                     try (Stream<Path> walk = Files.walk(dir, 2)) {
                         walk.filter(Files::isRegularFile)
@@ -391,7 +573,7 @@ public final class PluginsCommand extends BaseCommand implements Callable<Intege
                 Console.line("Ожидаемые пути (появятся после первого запуска плагина):");
                 expected.forEach(path -> Console.line("  " + root.relativize(path)));
             }
-            return 0;
+            Console.info("Правка: --get <key>, --set <key> <value>, --list");
         }
 
         private static boolean configFile(String name) {

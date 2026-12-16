@@ -22,6 +22,9 @@ serverloader plugins list survival
 serverloader plugins update survival
 serverloader plugins update survival luckperms --dry-run
 serverloader plugins remove survival luckperms
+serverloader plugins config survival ViaVersion --list
+serverloader plugins config survival ViaVersion --get check-for-updates
+serverloader plugins config survival ViaVersion --set check-for-updates false
 ```
 
 - `search` queries both sources by default and shows an `ИСТОЧНИК` column (`modrinth`/`hangar`).
@@ -115,9 +118,50 @@ resolves required dependencies recursively:
   is missing for the current game version/loader, or a download fails, no file and no `content` entry
   is left behind.
 
-`--no-deps` skips required dependencies entirely; incompatible dependencies still refuse the add,
-optional ones are still reported. Hangar `pluginDependencies` are not resolved automatically: required
-ones are printed as `Hangar, поставьте отдельно`, optional ones as warnings.
+Hangar versions publish dependencies per platform (`platformDependencies`). When the chosen platform
+entry lists dependencies, required ones are resolved recursively the same way: depth 5, platform
+filter (`PAPER`/`VELOCITY`/`WATERFALL`), cycles, already installed and already planned projects
+skipped, newest compatible version when no pinned version is used. Optional Hangar dependencies are
+reported as warnings unless they are already part of the same plan or installed. A required Hangar
+dependency that cannot be installed fails the whole add and leaves nothing behind. `plugins info`
+prints the platform dependency list and marks required dependencies that are not installed.
+
+`--no-deps` skips Modrinth and Hangar dependencies entirely; incompatible Modrinth dependencies still
+refuse the add, optional ones are still reported.
+
+## Editing plugin configs
+
+```bash
+serverloader plugins config survival ViaVersion              # paths and top-level keys
+serverloader plugins config survival ViaVersion --list       # YAML files and their top-level keys
+serverloader plugins config survival ViaVersion --get limits.max-homes
+serverloader plugins config survival ViaVersion --set limits.max-homes 5
+serverloader plugins config survival ViaVersion --set check-for-updates false --dry-run
+serverloader plugins config survival ViaVersion --set check-for-updates false --stop
+```
+
+`plugins config` looks for `.yml`/`.yaml` files under `plugins/<name>/` (or `mods/<name>/`) and
+`config/<name>/`, using the plugin name, the reference and the jar base name; nested folders are
+searched up to three levels. `--list` prints every file with its top-level keys. `--get` prints one
+value; `--set` replaces one scalar value.
+
+- Keys are YAML paths: `motd`, `limits.max-homes`; the line is found by indentation and the path
+  must resolve to exactly one line in exactly one file, otherwise the command lists the candidates
+  and changes nothing.
+- Only scalar values are edited. A key whose value is a block (mapping or list) is refused; edit the
+  leaf value instead. YAML lists, block scalars (`|`, `>`) and multi-document files are not edited by
+  this command.
+- Comments, order, indentation, line endings and existing quoting style are preserved. The new value
+  is written in the file's existing quote style; an unquoted value that would need quoting (leading
+  `-`, `#`, `: `, spaces) is quoted automatically and YAML-escaped.
+- Before writing, the result is parsed with SnakeYAML. A file that is already broken is refused with
+  the file and line, and is never "fixed" silently.
+- A copy of the original file is kept under `.serverloader-config-backup/<timestamp>/<relative path>`,
+  which `backup create` excludes along with the other hidden folders.
+- `--dry-run` prints a unified diff of the single changed line and writes nothing. It is allowed while
+  the server is running.
+- A real write refuses a running server; `--stop` stops it cleanly, edits, then starts it again with
+  the same profile (`--profile`, `--java` override the relaunch).
 
 ## Accounting
 
@@ -149,8 +193,9 @@ so backups and `.serverloader-plugin-backup/` are hidden from `backup create`.
 
 ## What is not done
 
-- Hangar plugin dependencies are not installed automatically; only Modrinth dependencies are resolved.
-- No SpigotMC source, no manual jar upload, no datapack installation, no config editing and no plugin
-  metadata reading from the jar: a managed file is trusted from the source record.
+- No SpigotMC source, no manual jar upload, no datapack installation and no plugin metadata reading
+  from the jar: a managed file is trusted from the source record.
+- `plugins config` edits YAML scalars only: no list/block editing, no TOML/JSON/properties editing,
+  no new keys, no YAML lists or block scalars, and no multi-document files.
 - Files placed by hand are never updated automatically; `plugins update` only walks `content`.
 - Hybrid servers need manual files; a Cardboard folder is reported as `fabric` by `adopt`.

@@ -66,6 +66,9 @@ generate a fresh one on the next start, which is useful for a reset but irrevers
 serverloader plugins info survival ViaVersion
 serverloader plugins info survival ViaVersion-5.13.0.jar
 serverloader plugins config survival ViaVersion
+serverloader plugins config survival ViaVersion --list
+serverloader plugins config survival ViaVersion --get limits.max-homes
+serverloader plugins config survival ViaVersion --set limits.max-homes 5 --dry-run
 ```
 
 `plugins info` opens the installed jar and reads `plugin.yml`, `paper-plugin.yml` or both. It shows:
@@ -82,8 +85,19 @@ available jars. Reading metadata does not contact Modrinth/Hangar and does not t
 
 `plugins config` prints existing config files (`.yml`, `.yaml`, `.json`, `.toml`, `.conf`,
 `.properties`, `.ini`, `.cfg`) under `plugins/<name>/`, `config/<name>/` and the jar-name variants. If
-a folder does not exist yet, it prints the expected `config.yml` path. It never edits a file; starting
-the plugin once is usually what creates its config directory.
+a folder does not exist yet, it prints the expected `config.yml` path; starting the plugin once is
+usually what creates its config directory.
+
+`--list` adds the top-level keys of every YAML config. `--get <key>` prints one value and
+`--set <key> <value>` replaces one YAML scalar, keeping comments, order, indentation, line endings
+and the existing quote style; dotted keys address nested values (`limits.max-homes`). The key must
+match exactly one line in one file, otherwise the candidates are listed and nothing changes. Lists,
+block scalars and multi-document files are refused, as is `--set` on a running server unless
+`--stop` stops, edits and starts it again. The original file is copied to
+`.serverloader-config-backup/<timestamp>/`, and a broken YAML file is reported with its line instead
+of being fixed silently. `--dry-run` prints the changed line as a diff and writes nothing. Editing is
+YAML-only; `.json`, `.toml`, `.properties` and `.conf` configs are listed but not edited. Full rules:
+[docs/plugins.md](plugins.md#editing-plugin-configs).
 
 Limits: mods (`fabric.mod.json`, `mods.toml`) and Velocity/BungeeCord metadata are not parsed by this
 command yet; a jar without `plugin.yml`/`paper-plugin.yml` is reported as such.

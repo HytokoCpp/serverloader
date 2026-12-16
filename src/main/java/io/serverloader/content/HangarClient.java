@@ -150,11 +150,13 @@ public final class HangarClient implements Hangar {
                 }
                 for (JsonElement element : entry.getValue().getAsJsonArray()) {
                     JsonObject dependency = element.getAsJsonObject();
+                    String platform = Json.string(dependency, "platform");
                     dependencies.add(new Dependency(
                             Json.string(dependency, "name"),
                             Json.intValue(dependency, "projectId", 0) == 0 ? null
                                     : Json.intValue(dependency, "projectId", 0),
-                            Json.boolValue(dependency, "required", false)));
+                            Json.boolValue(dependency, "required", false),
+                            platform == null ? entry.getKey() : platform));
                 }
             }
         }

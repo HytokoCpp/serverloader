@@ -20,6 +20,7 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -155,38 +156,52 @@ class ContentServiceTest {
 
     private static final class HangarStub implements Hangar {
 
-        private Project project;
-        private List<Version> versions;
+        private final Map<String, Project> projects = new java.util.LinkedHashMap<>();
+        private final Map<String, List<Version>> versions = new java.util.LinkedHashMap<>();
 
         private HangarStub(Project project, List<Version> versions) {
-            this.project = project;
-            this.versions = versions;
+            add(project, versions);
+        }
+
+        private void add(Project project, List<Version> versions) {
+            projects.put(project.slug(), project);
+            projects.put(project.id(), project);
+            this.versions.put(project.slug(), versions);
+            this.versions.put(project.id(), versions);
         }
 
         @Override
         public List<Project> search(String query, int limit) {
-            return List.of();
+            return projects.values().stream().distinct()
+                    .filter(project -> project.title().equalsIgnoreCase(query)
+                            || project.slug().equalsIgnoreCase(query))
+                    .toList();
         }
 
         @Override
         public Project project(String slug) {
+            Project project = projects.get(slug);
+            if (project == null) {
+                throw new ServerLoaderException("нет проекта " + slug);
+            }
             return project;
         }
 
         @Override
         public List<Version> versions(String slug, String platform, String gameVersion,
                                       boolean releaseOnly) {
+            List<Version> candidates = versions.getOrDefault(slug, List.of());
             if (!releaseOnly) {
-                return versions;
+                return candidates;
             }
-            return versions.stream()
-                    .filter(version -> "Release".equalsIgnoreCase(version.channel()))
+            return candidates.stream().filter(candidate -> "Release".equals(candidate.channel()))
                     .toList();
         }
 
         @Override
         public Version version(String slug, String version) {
-            return versions.stream().filter(candidate -> candidate.name().equals(version))
+            return versions.getOrDefault(slug, List.of()).stream()
+                    .filter(candidate -> candidate.name().equals(version))
                     .findFirst().orElseThrow(() -> new ServerLoaderException("нет версии"));
         }
     }
@@ -199,11 +214,17 @@ class ContentServiceTest {
 
     private static Hangar.Version hangarVersion(String name, String channel, String file,
                                                 String sha256, List<String> games) {
+        return hangarVersion(name, channel, file, sha256, games, List.of());
+    }
+
+    private static Hangar.Version hangarVersion(String name, String channel, String file,
+                                                String sha256, List<String> games,
+                                                List<Hangar.Dependency> dependencies) {
         return new Hangar.Version(name, name, channel,
                 java.util.Map.of("PAPER", games),
                 java.util.Map.of("PAPER", new Hangar.Download(
                         "https://hangarcdn.papermc.io/" + file, file, 1024, sha256)),
-                List.of());
+                dependencies);
     }
 
     private ContentService.Fetcher fetcher(Path temp) {
@@ -623,8 +644,8 @@ class ContentServiceTest {
         ContentService.AddPlan plan = service.planAdd(entry, "hangar:ViaVersion", null, null, null, false);
         service.add(entry, plan, fetcher(temp), false);
 
-        hangar.versions = List.of(hangarVersion("5.13.0", "Release", "ViaVersion-2.jar",
-                "1".repeat(64), List.of("26.2")));
+        hangar.add(hangarProject(), List.of(hangarVersion("5.13.0", "Release",
+                "ViaVersion-2.jar", "1".repeat(64), List.of("26.2"))));
         List<ContentService.UpdatePlan> plans = service.planUpdates(entry, null);
         assertTrue(plans.get(0).changed());
         List<ContentService.UpdateResult> results = service.update(entry, plans, fetcher(temp), false);
@@ -653,4 +674,90 @@ class ContentServiceTest {
                 () -> service.parseReference("hangar:x", "modrinth"));
     }
 
+
+    @Test
+    void hangarRequiredDependenciesAreResolvedAndPlatformFiltered(@TempDir Path temp)
+            throws IOException {
+        server(temp, "paper", "26.2");
+        Hangar.Project backwards = new Hangar.Project("12", "ViaBackwards", "ViaBackwards",
+                "desc", "misc", 10, Map.of("PAPER", List.of("26.2")));
+        Hangar.Version backwardsVersion = hangarVersion("1.0.0", "Release", "ViaBackwards.jar",
+                "2".repeat(64), List.of("26.2"));
+        Hangar.Version root = hangarVersion("5.13.0", "Release", "ViaVersion.jar",
+                "3".repeat(64), List.of("26.2"), List.of(
+                        new Hangar.Dependency("ViaBackwards", 12, true, "PAPER"),
+                        new Hangar.Dependency("OptionalThing", 13, false, "PAPER"),
+                        new Hangar.Dependency("ViaVersion", 31, false, "PAPER"),
+                        new Hangar.Dependency("VelocityOnly", 14, true, "VELOCITY")));
+        HangarStub hangar = new HangarStub(hangarProject(), List.of(root));
+        hangar.add(backwards, List.of(backwardsVersion));
+        ContentService service = new ContentService(home,
+                new Stub(project("unused", "unused", "Unused"), List.of()), hangar);
+
+        ContentService.AddPlan plan = service.planAdd(entry, "hangar:ViaVersion", null, null,
+                null, false);
+
+        assertEquals(1, plan.dependencies().size());
+        assertEquals("ViaBackwards", plan.dependencies().get(0).project().slug());
+        assertEquals("plugins/ViaBackwards.jar",
+                plan.target().folder() + "/" + plan.dependencies().get(0).file().filename());
+        assertTrue(plan.optional().stream().anyMatch(text -> text.contains("OptionalThing")));
+        assertFalse(plan.optional().stream().anyMatch(text -> text.contains("VelocityOnly")));
+        assertFalse(plan.optional().stream().anyMatch(text -> text.contains("ViaVersion")));
+        ContentService.AddResult result = service.add(entry, plan, fetcher(temp), false);
+        assertEquals(2, result.installed().size());
+        assertTrue(Files.isRegularFile(dir.resolve("plugins/ViaVersion.jar")));
+        assertTrue(Files.isRegularFile(dir.resolve("plugins/ViaBackwards.jar")));
+    }
+
+    @Test
+    void hangarDependencyFailureRollsBackEverything(@TempDir Path temp) throws IOException {
+        server(temp, "paper", "26.2");
+        Hangar.Project backwards = new Hangar.Project("12", "ViaBackwards", "ViaBackwards",
+                "desc", "misc", 10, Map.of("PAPER", List.of("26.2")));
+        Hangar.Version root = hangarVersion("5.13.0", "Release", "ViaVersion.jar",
+                "4".repeat(64), List.of("26.2"), List.of(
+                        new Hangar.Dependency("ViaBackwards", 12, true, "PAPER")));
+        HangarStub hangar = new HangarStub(hangarProject(), List.of(root));
+        hangar.add(backwards, List.of(hangarVersion("1.0.0", "Release", "ViaBackwards.jar",
+                "5".repeat(64), List.of("26.2"))));
+        ContentService service = new ContentService(home,
+                new Stub(project("unused", "unused", "Unused"), List.of()), hangar);
+        ContentService.Fetcher failing = file -> {
+            if (file.filename().equals("ViaBackwards.jar")) {
+                throw new ServerLoaderException("сеть упала");
+            }
+            try {
+                Path cached = temp.resolve("fetched").resolve(file.filename());
+                Files.createDirectories(cached.getParent());
+                Files.writeString(cached, "content-" + file.filename());
+                return cached;
+            } catch (IOException e) {
+                throw new ServerLoaderException("тест не смог подготовить файл", e);
+            }
+        };
+        ContentService.AddPlan plan = service.planAdd(entry, "hangar:ViaVersion", null, null,
+                null, false);
+
+        assertThrows(ServerLoaderException.class, () -> service.add(entry, plan, failing, false));
+        assertFalse(Files.exists(dir.resolve("plugins/ViaVersion.jar")));
+        assertFalse(Files.exists(dir.resolve("plugins/ViaBackwards.jar")));
+        assertTrue(entry.manifest().content().isEmpty());
+    }
+
+    @Test
+    void hangarNoDepsSkipsRequiredDependencies(@TempDir Path temp) throws IOException {
+        server(temp, "paper", "26.2");
+        Hangar.Version root = hangarVersion("5.13.0", "Release", "ViaVersion.jar",
+                "6".repeat(64), List.of("26.2"), List.of(
+                        new Hangar.Dependency("Missing", 99, true, "PAPER")));
+        HangarStub hangar = new HangarStub(hangarProject(), List.of(root));
+        ContentService service = new ContentService(home,
+                new Stub(project("unused", "unused", "Unused"), List.of()), hangar);
+
+        ContentService.AddPlan plan = service.planAdd(entry, "hangar:ViaVersion", null, null,
+                null, true);
+
+        assertTrue(plan.dependencies().isEmpty());
+    }
 }

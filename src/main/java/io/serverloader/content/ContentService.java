@@ -161,7 +161,8 @@ public final class ContentService {
                 ? (target.gameVersionRelevant() ? manifest.core().version() : null)
                 : explicitGameVersion.trim();
         AddPlan plan = HANGAR.equals(parsed.source())
-                ? planHangar(entry, target, manifest, parsed.id(), requestedVersion, gameVersion)
+                ? planHangar(entry, target, manifest, parsed.id(), requestedVersion, gameVersion,
+                        noDeps)
                 : planModrinth(entry, target, manifest, parsed.id(), requestedVersion, gameVersion,
                         noDeps);
         validateTargets(entry, plan);
@@ -201,7 +202,7 @@ public final class ContentService {
 
     private AddPlan planHangar(ServerRegistry.Entry entry, ContentTarget target,
                                ServerManifest manifest, String slug, String requestedVersion,
-                               String gameVersion) {
+                               String gameVersion, boolean noDeps) {
         if (!target.hangarSupported()) {
             throw new ServerLoaderException("Hangar покрывает только Paper-платформы, Velocity и"
                     + " Waterfall. Для ядра " + manifest.core().id()
@@ -221,20 +222,121 @@ public final class ContentService {
         Hangar.Download download = version.download(platform);
         Package root = hangarPackage(project, version, target, download);
         checkExisting(entry, manifest, info, root);
-        List<String> optional = version.dependencies().stream()
-                .filter(dependency -> !dependency.required())
-                .map(dependency -> "Hangar: " + dependency.name() + " (опционально)")
-                .distinct()
+        List<String> optional = new ArrayList<>();
+        Set<String> planned = new HashSet<>();
+        planned.add(project.id());
+        planned.add(project.slug().toLowerCase(Locale.ROOT));
+        List<Package> dependencies = new ArrayList<>();
+        if (!noDeps) {
+            resolveHangarDependencies(entry, manifest, target, gameVersion, project, version,
+                    dependencies, optional, planned);
+        }
+        return new AddPlan(root, dependencies, target, gameVersion,
+                target.folder() + "/" + safeName(root.file().filename()),
+                optional.stream().distinct().toList());
+    }
+
+
+    private void resolveHangarDependencies(ServerRegistry.Entry entry, ServerManifest manifest,
+                                           ContentTarget target, String gameVersion,
+                                           Hangar.Project rootProject, Hangar.Version rootVersion,
+                                           List<Package> plans, List<String> optional,
+                                           Set<String> planned) {
+        String platform = target.hangarPlatform();
+        Set<String> seen = new HashSet<>();
+        Set<String> installedIds = new HashSet<>();
+        Set<String> installedSlugs = new HashSet<>();
+        for (ServerManifest.Content content : manifest.content()) {
+            if (content.projectId() != null) {
+                installedIds.add(content.projectId());
+            }
+            if (content.slug() != null) {
+                installedSlugs.add(content.slug().toLowerCase(Locale.ROOT));
+            }
+        }
+        Deque<HangarNode> queue = new ArrayDeque<>();
+        enqueueHangar(rootVersion, platform, rootVersion.name(), 1, queue, optional, planned,
+                installedIds, installedSlugs);
+        while (!queue.isEmpty()) {
+            HangarNode node = queue.removeFirst();
+            Hangar.Dependency dependency = node.dependency();
+            if (!dependency.required()) {
+                continue;
+            }
+            if (node.depth() > MAX_DEPTH) {
+                throw new ServerLoaderException("Цепочка Hangar-зависимостей " + rootProject.title()
+                        + " глубже " + MAX_DEPTH + " уровней: " + node.parent() + " → "
+                        + dependency.name() + ". Установка отменена.");
+            }
+            Hangar.Project dependencyProject = dependencyProject(dependency);
+            if (seen.contains(dependencyProject.id())
+                    || installedIds.contains(dependencyProject.id())
+                    || installedSlugs.contains(dependencyProject.slug().toLowerCase(Locale.ROOT))) {
+                continue;
+            }
+            Hangar.Version dependencyVersion = chooseHangarVersion(dependencyProject, platform,
+                    gameVersion, null);
+            Package pkg = hangarPackage(dependencyProject, dependencyVersion, target,
+                    dependencyVersion.download(platform));
+            plans.add(pkg);
+            seen.add(dependencyProject.id());
+            planned.add(dependencyProject.id());
+            planned.add(dependencyProject.slug().toLowerCase(Locale.ROOT));
+            enqueueHangar(dependencyVersion, platform, dependencyVersion.name(), node.depth() + 1,
+                    queue, optional, planned, installedIds, installedSlugs);
+        }
+    }
+
+    private void enqueueHangar(Hangar.Version version, String platform, String parent, int depth,
+                               Deque<HangarNode> queue, List<String> optional,
+                               Set<String> planned, Set<String> installedIds,
+                               Set<String> installedSlugs) {
+        for (Hangar.Dependency dependency : version.dependencies()) {
+            if (dependency.platform() != null
+                    && !dependency.platform().equalsIgnoreCase(platform)) {
+                continue;
+            }
+            boolean known = dependency.projectId() != null
+                    && (planned.contains(dependency.projectId())
+                    || installedIds.contains(dependency.projectId()))
+                    || planned.contains(dependency.name().toLowerCase(Locale.ROOT))
+                    || installedSlugs.contains(dependency.name().toLowerCase(Locale.ROOT));
+            if (!dependency.required()) {
+                if (!known) {
+                    optional.add("Hangar: " + dependency.name() + " (опционально)");
+                }
+                continue;
+            }
+            queue.add(new HangarNode(dependency, parent, depth));
+        }
+    }
+
+    private Hangar.Project dependencyProject(Hangar.Dependency dependency) {
+        if (dependency.projectId() != null) {
+            try {
+                return hangar.project(String.valueOf(dependency.projectId()));
+            } catch (RuntimeException ignored) {
+                // Hangar может не искать проект по числовому id: пробуем имя.
+            }
+        }
+        List<Hangar.Project> found = hangar.search(dependency.name(), 20);
+        List<Hangar.Project> matches = found.stream()
+                .filter(project -> project.title().equalsIgnoreCase(dependency.name())
+                        || project.slug().equalsIgnoreCase(dependency.name()))
                 .toList();
-        List<String> required = version.dependencies().stream()
-                .filter(Hangar.Dependency::required)
-                .map(dependency -> dependency.name() + " (Hangar, поставьте отдельно)")
-                .distinct()
-                .toList();
-        List<String> warnings = new ArrayList<>(optional);
-        warnings.addAll(required);
-        return new AddPlan(root, List.of(), target, gameVersion,
-                target.folder() + "/" + safeName(root.file().filename()), warnings);
+        if (matches.size() == 1) {
+            return matches.get(0);
+        }
+        if (matches.size() > 1) {
+            throw new ServerLoaderException("Hangar-зависимость '" + dependency.name()
+                    + "' неоднозначна: " + String.join(", ",
+                    matches.stream().map(Hangar.Project::slug).toList()));
+        }
+        throw new ServerLoaderException("Hangar-зависимость '" + dependency.name()
+                + "' не найдена в Hangar. Установка отменена.");
+    }
+
+    private record HangarNode(Hangar.Dependency dependency, String parent, int depth) {
     }
 
     private void resolveDependencies(ServerRegistry.Entry entry, ServerManifest manifest,

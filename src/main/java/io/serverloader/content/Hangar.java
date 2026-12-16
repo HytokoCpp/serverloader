@@ -47,6 +47,10 @@ public interface Hangar {
     record Download(String url, String filename, long size, String sha256) {
     }
 
-    record Dependency(String name, Integer projectId, boolean required) {
+    record Dependency(String name, Integer projectId, boolean required, String platform) {
+
+        public Dependency(String name, Integer projectId, boolean required) {
+            this(name, projectId, required, null);
+        }
     }
 }

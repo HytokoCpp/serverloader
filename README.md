@@ -58,7 +58,7 @@ build/install/serverloader/bin/serverloader --help
 ./gradlew fatJar         # one executable jar in build/libs
 ```
 
-`./gradlew test` runs 282 tests and does not need the network: API responses are checked in under
+`./gradlew test` runs 291 tests and does not need the network: API responses are checked in under
 `src/test/resources/fixtures`. Gradle comes from the wrapper, nothing has to be installed.
 
 ## Usage
@@ -120,7 +120,8 @@ serverloader plugins list survival             # managed vs manually placed file
 serverloader plugins update survival           # old files under .serverloader-plugin-backup/
 serverloader plugins remove survival luckperms
 serverloader plugins info survival ViaVersion  # name, version, main, api, depend from the jar
-serverloader plugins config survival ViaVersion # config paths, existing and expected
+serverloader plugins config survival ViaVersion --get check-for-updates
+serverloader plugins config survival ViaVersion --set check-for-updates false --stop
 serverloader props survival get motd           # raw value
 serverloader props survival set motd "Мой сервер" --stop
 serverloader worlds survival list              # main world, dimensions, size, backup flag
@@ -200,7 +201,8 @@ that the core supports (`paper`/`spigot`/`bukkit`, `fabric`/`quilt`, `forge`, `n
 game version, verifies the published sha512 (Modrinth) or sha256 (Hangar) and writes into `plugins/`
 or `mods/`. Required Modrinth dependencies are resolved recursively (depth 5, cycles skipped, already
 installed left alone), optional ones are reported, incompatible ones refuse the whole add; a missing
-dependency rolls everything back (`--no-deps` turns resolution off). `server.json → content` records
+dependency rolls everything back (`--no-deps` turns resolution off). Hangar `platformDependencies`
+are resolved the same way from the chosen platform. `server.json → content` records
 each managed file with `source`, `platform` and `hashAlgorithm`; files placed by hand are shown as
 unmanaged. `update` uses the recorded source, picks the newest suitable version and keeps the previous
 file in the hidden `.serverloader-plugin-backup/`. Writes refuse a running server unless `--stop`;
@@ -225,7 +227,9 @@ edits and starts it again. `worlds <server> list|info|backup|delete` finds the `
 stopped server, and world backups go to `backups/<server>/worlds/<world>/` so a whole-server
 `backup restore` never sees a partial archive. `plugins info` reads `plugin.yml` and
 `paper-plugin.yml` from the installed jar and compares `depend` with installed plugin names;
-`plugins config` only prints existing and expected config paths. `completion bash|zsh|fish` prints an
+`plugins config` prints existing and expected paths and its YAML configs with `--list`; `--get` and
+`--set` edit one scalar value, preserving comments, order and quoting, with a backup under
+`.serverloader-config-backup/` and `--dry-run` for the diff. `completion bash|zsh|fish` prints an
 autocompletion script built from the real command tree. Status lines are colored only in a
 terminal: `--no-color` and `NO_COLOR` disable it, redirected output stays plain. See
 [docs/daily.md](docs/daily.md).
@@ -272,10 +276,11 @@ then atomically replace the jar in the server directory. Sources without publish
 
 These are the known gaps, not a roadmap promise:
 
-- editing plugin/mod configs from the CLI (paths are shown, editing is not); metadata is read from
-  `plugin.yml`/`paper-plugin.yml` only, not from mod jars;
+- `plugins config` edits YAML scalars only, and metadata is read from `plugin.yml`/`paper-plugin.yml`
+  only, not from mod jars; `.json`, `.toml`, `.properties` configs and YAML lists are listed but not
+  edited;
 - SpigotMC has no usable public API, so it is not a content source; Hangar covers only Paper,
-  Velocity and Waterfall plugins, and its required `pluginDependencies` are reported but not installed;
+  Velocity and Waterfall plugins;
 - autostart and crash recovery are verified end to end on macOS; on Linux and Windows they are covered
   by unit tests and CI, not by a live system service run;
 - `update --to` is live-tested for Paper, Fabric, Quilt and Spigot; Spigot goes through BuildTools
