@@ -229,8 +229,7 @@ public final class ServiceManager {
         String state = match(result.output(), "state = (\\S+)");
         Integer runs = parseInteger(match(result.output(), "runs = (\\d+)"));
         Integer lastExit = parseInteger(match(result.output(), "last exit code = (-?\\d+)"));
-        boolean running = "running".equals(state)
-                || result.output().contains("pid =");
+        boolean running = "running".equals(state);
         Integer restarts = runs == null ? null : Math.max(0, runs - 1);
         String detail = "launchd state=" + (state == null ? "?" : state)
                 + (runs == null ? "" : ", runs=" + runs)

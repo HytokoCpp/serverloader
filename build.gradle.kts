@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "io.serverloader"
-version = "0.1.0"
+version = "0.2.0"
 
 base {
     archivesName.set("serverloader")
@@ -26,12 +26,14 @@ repositories {
 val picocliVersion = "4.7.7"
 val gsonVersion = "2.15.0"
 val commonsCompressVersion = "1.28.0"
+val jlineVersion = "3.30.17"
 val junitVersion = "6.1.3"
 
 dependencies {
     implementation("info.picocli:picocli:$picocliVersion")
     implementation("com.google.code.gson:gson:$gsonVersion")
     implementation("org.apache.commons:commons-compress:$commonsCompressVersion")
+    implementation("org.jline:jline:$jlineVersion")
 
     testImplementation(platform("org.junit:junit-bom:$junitVersion"))
     testImplementation("org.junit.jupiter:junit-jupiter")

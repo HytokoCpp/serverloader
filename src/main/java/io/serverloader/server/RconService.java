@@ -72,7 +72,8 @@ public final class RconService {
         return new Settings(false, current.port(), current.password());
     }
 
-    public static RconClient.Result command(ServerRegistry.Entry entry, String command) {
+    /** Проверка «сервер запущен и RCON настроен», общая для {@code cmd}, {@code players} и консоли. */
+    public static Settings requireReady(ServerRegistry.Entry entry) {
         ServerManifest manifest = ServerManifest.exists(entry.layout().manifestFile())
                 ? ServerManifest.read(entry.layout().manifestFile()) : null;
         Settings settings = read(entry.layout(), manifest);
@@ -86,6 +87,11 @@ public final class RconService {
             throw new ServerLoaderException("В server.properties пустой rcon.password —"
                     + " включите RCON заново: serverloader rcon enable " + entry.name() + " --stop");
         }
+        return settings;
+    }
+
+    public static RconClient.Result command(ServerRegistry.Entry entry, String command) {
+        Settings settings = requireReady(entry);
         return RconClient.execute(settings.port(), settings.password(), command);
     }
 

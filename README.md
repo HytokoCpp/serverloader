@@ -32,12 +32,12 @@ Russian; the code and documentation are in English.
 Download the latest release from
 [Releases](https://github.com/HytokoCpp/serverloader/releases/latest) and unpack it; no build is
 needed. The zip and tar contain the launchers and the libraries: use
-`serverloader-0.1.0.zip` on Windows or as a portable folder, `serverloader-0.1.0.tar` on Linux/macOS.
-The standalone `serverloader-0.1.0-all.jar` runs with `java -jar` when the tool itself needs Java 21+.
+`serverloader-0.2.0.zip` on Windows or as a portable folder, `serverloader-0.2.0.tar` on Linux/macOS.
+The standalone `serverloader-0.2.0-all.jar` runs with `java -jar` when the tool itself needs Java 21+.
 
 ```bash
-tar -xf serverloader-0.1.0.tar -C /opt
-ln -s /opt/serverloader-0.1.0/bin/serverloader /usr/local/bin/serverloader
+tar -xf serverloader-0.2.0.tar -C /opt
+ln -s /opt/serverloader-0.2.0/bin/serverloader /usr/local/bin/serverloader
 serverloader setup
 serverloader --version
 ```
@@ -58,7 +58,7 @@ build/install/serverloader/bin/serverloader --help
 ./gradlew fatJar         # one executable jar in build/libs
 ```
 
-`./gradlew test` runs 259 tests and does not need the network: API responses are checked in under
+`./gradlew test` runs 264 tests and does not need the network: API responses are checked in under
 `src/test/resources/fixtures`. Gradle comes from the wrapper, nothing has to be installed.
 
 ## Usage
@@ -122,6 +122,7 @@ serverloader plugins remove survival luckperms
 serverloader rcon enable survival --stop       # random password, port 25575
 serverloader rcon status survival
 serverloader cmd survival say hello           # one command through RCON
+serverloader console survival                 # line-by-line console over RCON
 serverloader players survival                 # online list, parsed from list
 serverloader logs survival --lines 100        # logs/latest.log
 serverloader logs survival --follow           # last 200 lines, then tail -f
@@ -203,7 +204,9 @@ generates a new random 16-character password on every enable. A running server i
 `--stop`; the change applies after a restart. `cmd` sends one command through the built-in Source
 RCON client (login/command/response, multipacket responses joined, timeouts and clear errors for a
 stopped server, disabled RCON, a wrong password and a busy port) and `players` parses the answer of
-`list`. `logs [--lines N] [--follow]` reads `logs/latest.log`, with a follower that survives a
+`list`. `console` is an interactive line-by-line session over the same client: server commands plus
+`:help`, `:players` and `:quit`; Ctrl-C leaves the console without stopping the server, and history /
+arrow keys work in a terminal. `logs [--lines N] [--follow]` reads `logs/latest.log`, with a follower that survives a
 missing, rotated or truncated file. RCON is unencrypted and listens on all interfaces: keep the
 port behind a firewall. See [docs/rcon.md](docs/rcon.md).
 
@@ -244,6 +247,21 @@ Java for a run is chosen in this order: `--java`, the requirement of the core, `
 Downloads go to `cache/`, are checked against their checksum when the source publishes one and only
 then atomically replace the jar in the server directory. Sources without published checksums
 (Leaf, Gale, Pufferfish) print a warning and are stored unverified.
+
+## What is next
+
+These are the known gaps, not a roadmap promise:
+
+- editing plugin/mod configs from the CLI, and reading plugin metadata from jars instead of trusting
+  the source record;
+- SpigotMC has no usable public API, so it is not a content source; Hangar covers only Paper,
+  Velocity and Waterfall plugins, and its required `pluginDependencies` are reported but not installed;
+- autostart and crash recovery are verified end to end on macOS; on Linux and Windows they are covered
+  by generated-unit tests and CI, not by a live system service run;
+- `update --to` is live-tested for Paper, Fabric, Quilt and Spigot; Spigot goes through BuildTools
+  (slow and machine-dependent), Forge/NeoForge deliberately refuse because a jar rollback cannot
+  restore `libraries/`;
+- no GUI, no colored output, no interactive file transfer; the console is one command per line.
 
 ## License
 

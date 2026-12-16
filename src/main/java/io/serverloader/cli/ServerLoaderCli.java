@@ -23,6 +23,7 @@ import picocli.CommandLine.Option;
                   serverloader service install survival --profile default
                   serverloader rcon enable survival --stop
                   serverloader cmd survival say hello
+                  serverloader console survival
                   serverloader logs survival --lines 50
                   serverloader run survival
                   serverloader list
@@ -36,6 +37,7 @@ import picocli.CommandLine.Option;
                 RconCommand.class,
                 ServiceCommand.class,
                 CmdCommand.class,
+                ConsoleCommand.class,
                 PlayersCommand.class,
                 LogsCommand.class,
                 RunCommand.class,

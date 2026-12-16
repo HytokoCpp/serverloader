@@ -26,6 +26,9 @@ jobs:
           mkdir -p release
           cp build/distributions/*.zip build/distributions/*.tar release/
           cp build/libs/*-all.jar release/
+          cd release
+          for file in *; do sha256sum "$file" > "$file.sha256"; done
+          cd ..
           ls -l release
       - name: publish
         uses: softprops/action-gh-release@v2
@@ -33,9 +36,6 @@ jobs:
           tag_name: ${{ github.ref_name }}
           name: ${{ github.ref_name }}
           body_path: .github/release-notes.md
-          files: |
-            release/*.zip
-            release/*.tar
-            release/*-all.jar
+          files: release/*
           draft: false
           prerelease: false

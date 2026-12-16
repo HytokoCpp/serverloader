@@ -110,6 +110,23 @@ class ServiceManagerTest {
     }
 
     @Test
+    void launchdTransitionalStateIsNotRunning(@TempDir Path temp) throws IOException {
+        FakeRunner runner = new FakeRunner();
+        runner.overrides.put("launchctl print", new CommandRunner.Result(0,
+                "state = running\npid = 42\n"));
+        ServiceManager manager = manager(temp, runner, ServicePlatform.MACOS);
+
+        manager.install(spec(temp, "surv"), false);
+        runner.overrides.put("launchctl print", new CommandRunner.Result(0,
+                "state = SIGTERMed\npid = 42\n"));
+
+        ServiceManager.Status status = manager.status("surv");
+
+        assertTrue(status.loaded());
+        assertFalse(status.running());
+    }
+
+    @Test
     void installLinuxEnablesAndUninstallDisables(@TempDir Path temp) throws IOException {
         FakeRunner runner = new FakeRunner();
         ServiceManager manager = manager(temp, runner, ServicePlatform.LINUX);

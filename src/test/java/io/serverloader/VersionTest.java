@@ -26,7 +26,7 @@ class VersionTest {
 
     @Test
     void currentBuildIsPrintable() {
-        assertTrue(Version.display().startsWith("0.1.0"));
+        assertTrue(Version.display().matches("\\d+\\.\\d+\\.\\d+ .*"));
         assertTrue(Version.display().endsWith(")"));
     }
 }

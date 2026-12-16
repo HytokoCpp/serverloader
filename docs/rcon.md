@@ -1,15 +1,16 @@
 # RCON and logs
 
-`serverloader` can turn on the RCON remote console of a server, send one command through it and show
-the players online. The client is built in: the Source RCON protocol is implemented in
-`io.serverloader.run.RconClient` / `RconPacket`, no external jar or `mcrcon` binary is needed.
+`serverloader` can turn on the RCON remote console of a server, send commands through it, open an
+interactive console and show the players online. The client is built in: the Source RCON protocol is
+implemented in `io.serverloader.run.RconClient` / `RconPacket`, no external jar or `mcrcon` binary is
+needed.
 The same section also covers `logs`, which reads `logs/latest.log` without `tail`/`less`.
 
 RCON is a plain TCP protocol with password authentication and **no encryption**. The server listens
 on all interfaces (`0.0.0.0`), so keep the RCON port behind a firewall and never reuse a password
 from somewhere else. The password is generated locally and stored twice: in `server.properties`
-(Minecraft needs it there) and in `server.json` (so `status`, `cmd` and `players` do not depend on
-hand-editing properties).
+(Minecraft needs it there) and in `server.json` (so `status`, `cmd`, `console` and `players` do not
+depend on hand-editing properties).
 
 ## Commands
 
@@ -21,6 +22,8 @@ serverloader rcon disable survival           # enable-rcon=false, password and p
 serverloader rcon status survival
 serverloader cmd survival say hello
 serverloader cmd survival "whitelist add Steve"
+serverloader console survival
+serverloader console survival --profile prod
 serverloader players survival
 serverloader logs survival --lines 100
 serverloader logs survival --follow
@@ -50,12 +53,46 @@ Both commands print that the change applies on the next start: `serverloader res
 `server.properties` first and falls back to `server.json → rcon` when the properties file has no
 RCON keys. Without RCON it prints the command that enables it.
 
+## console
+
+`console <server> [--profile <profile>]` opens a line-by-line console over RCON against a running
+server. It works whether the server was started with `run`, `restart` or a service: the connection is
+a normal RCON client, not a terminal attachment.
+
+```console
+$ serverloader console survival
+Сервер survival, профиль default, RCON 127.0.0.1:25575
+  :help, :players, :quit (Ctrl-C тоже выходит и не останавливает сервер)
+
+survival> :players
+Онлайн: 2 из 20
+  Игроки: Alice, Bob
+survival> say hello
+Команда выполнена; сервер не вернул текста.
+survival> list
+There are 2 of a max of 20 players online: Alice, Bob
+survival> :quit
+```
+
+- Local commands start with `:`: `:help`, `:players`, `:quit`/`:q`/`:exit`. They are never sent to
+  the server. Anything else is a server command; a leading `/` is accepted and stripped.
+- `:players` runs RCON `list` and parses the vanilla answer.
+- Responses are printed in full, including multi-packet answers; empty answers print
+  `Команда выполнена; сервер не вернул текста.`
+- Ctrl-C and `:quit` leave the console only; the server keeps running. The console never calls
+  `stop` and has no shutdown hook for the server.
+- History and arrow keys are available in an interactive terminal (JLine, in-memory for this
+  session only). Piped input is read line by line, so scripts work too.
+- The server must be running and RCON must be enabled. A stopped server or disabled RCON gets the
+  same clear error as `cmd`/`players` with the `rcon enable ... --stop` hint.
+
 ## cmd and players
 
-`cmd <server> <command...>` sends the command without a leading `/` through RCON and prints what the
+`cmd <server> <command...>` sends one command without a leading `/` through RCON and prints what the
 server returned. A command that returns nothing (for example `say`) prints
 `Команда выполнена; сервер не вернул текста.` The command must be a server command, not a console
-feature: RCON cannot open an interactive console, send file transfers, show colors or read `stdin`.
+feature: RCON is not a terminal, so it cannot send file transfers, show colors or read `stdin`;
+`console` is a line-by-line wrapper around the same client.
 
 `players <server>` runs `list` over RCON and parses the vanilla answer
 (`There are 0 of a max of 20 players online: ...`). If Minecraft changes that wording the raw reply
@@ -101,7 +138,8 @@ result. The connection always goes to `127.0.0.1`; the port is taken from the se
 ## Limits
 
 - RCON must be enabled and the server restarted after the change; there is no hot reload.
-- No interactive console or command completion: one command per invocation.
+- `console` is line-by-line and has no command completion; history and arrow keys only. Input is not
+  shared with the server process, so its own console output still goes to the server log.
 - No file upload/download, no colored output, no access to the server's own console input.
 - No player-specific actions beyond commands the server itself provides (`kick`, `op`, ...).
 - RCON binds all interfaces; the tool does not open or forward the port for you.
