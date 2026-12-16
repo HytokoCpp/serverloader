@@ -142,7 +142,7 @@ public final class BackupCommand extends BaseCommand implements Callable<Integer
         return String.format(Locale.ROOT, "%.1fs", millis / 1000.0);
     }
 
-    private static BackupService.Progress progress() {
+    static BackupService.Progress progress() {
         return new BackupService.Progress() {
             private long last = System.nanoTime();
 
@@ -158,6 +158,9 @@ public final class BackupCommand extends BaseCommand implements Callable<Integer
                 System.out.print("\r  прогресс: " + percent + "% (" + Text.bytes(copiedBytes)
                         + " / " + Text.bytes(totalBytes) + ")");
                 System.out.flush();
+                if (copiedBytes >= totalBytes) {
+                    System.out.println();
+                }
             }
         };
     }

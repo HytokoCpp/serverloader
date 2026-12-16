@@ -14,6 +14,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Optional;
+import java.util.OptionalLong;
 
 /**
  * Тонкая обёртка над java.net.http: единый User-Agent, таймауты, повтор запросов при сетевых сбоях
@@ -138,6 +139,39 @@ public final class Http {
             sleepBeforeRetry(attempt);
         }
         throw last;
+    }
+
+    /** Content-Length по HEAD: нужен плану update, чтобы показать вес загрузки без самой загрузки. */
+    public OptionalLong contentLength(String url) {
+        ServerLoaderException last = null;
+        for (int attempt = 1; attempt <= maxAttempts; attempt++) {
+            try {
+                HttpResponse<Void> response = client.send(
+                        HttpRequest.newBuilder(URI.create(url))
+                                .timeout(Duration.ofSeconds(30))
+                                .header("User-Agent", userAgent())
+                                .method("HEAD", HttpRequest.BodyPublishers.noBody())
+                                .build(),
+                        HttpResponse.BodyHandlers.discarding());
+                int status = response.statusCode();
+                if (status >= 200 && status < 300) {
+                    OptionalLong length = response.headers().firstValueAsLong("Content-Length");
+                    return length;
+                }
+                last = new ServerLoaderException("Запрос " + url + " вернул HTTP " + status
+                        + describeStatus(status));
+                if (status < 500 && status != 429) {
+                    return OptionalLong.empty();
+                }
+            } catch (IOException e) {
+                last = new ServerLoaderException("Сеть недоступна: " + url + " (" + e.getMessage() + ")", e);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return OptionalLong.empty();
+            }
+            sleepBeforeRetry(attempt);
+        }
+        return OptionalLong.empty();
     }
 
     public Optional<String> getStringOrEmpty(String url) {

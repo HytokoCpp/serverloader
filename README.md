@@ -35,7 +35,7 @@ Russian; the code and documentation are in English.
 build/install/ServerLoader/bin/serverloader --help
 ```
 
-`./gradlew test` runs 166 tests and does not need the network: API responses are checked in under
+`./gradlew test` runs 174 tests and does not need the network: API responses are checked in under
 `src/test/resources/fixtures`. Gradle comes from the wrapper, nothing has to be installed.
 
 ## Install
@@ -64,16 +64,16 @@ $ serverloader create survival --core paper --version latest --accept-eula
   Ядро установлено: /Users/you/.serverloader/servers/survival/server.jar
 
   [ok] Сервер survival создан: /Users/you/.serverloader/servers/survival
-  ядро:     Paper 26.4 build 70
+  ядро:     Paper 26.3 build 277
   jar:      server.jar
   память:   2G
   Java:     25 (25.0.5.1) (требует ядро)
   EULA:     принята (eula=true)
 
 $ serverloader list
-  ИМЯ       ЯДРО   ВЕРСИЯ  BUILD  JAVA  ПРОФИЛЬ  СТАТУС
-  --------  -----  ------  -----  ----  -------  ----------
-  survival  paper  26.4    70     auto  default  остановлен
+  ИМЯ       ИСТОЧНИК  ЯДРО   ВЕРСИЯ  BUILD  JAVA  ПРОФИЛЬ  СТАТУС
+  --------  --------  -----  ------  -----  ----  -------  ----------
+  survival  наш       paper  26.3    277    auto  default  остановлен
 
 $ serverloader run survival
 ```
@@ -87,6 +87,9 @@ Other commands:
 ```bash
 serverloader adopt /srv/mc                    # ready folder: only server.json is created
 serverloader update survival                  # new build of the core, world and configs untouched
+serverloader update survival --to 26.4 --dry-run # plan a game-version move, change nothing
+serverloader update survival --to 26.4         # backup + rollback point + new core jar
+serverloader update survival --rollback        # previous jar and core fields back
 serverloader stop survival                    # SIGTERM, wait, then SIGKILL
 serverloader status survival                  # pid and profile from the pid file
 serverloader profiles add survival prod --memory 4G --java 25
@@ -117,7 +120,9 @@ serverloader doctor                           # java, permissions, disk, ports, 
 ```
 
 A server directory holds `server.jar`, `server.json` (core, checksum, profiles), `server.properties`,
-`eula.txt` and `logs/`. `create --dir /srv/mc` puts a server outside the home directory.
+`eula.txt` and `logs/`. During an `update --to` it also temporarily holds `.serverloader-rollback/`
+(previous jars and `server.json`, excluded from backups). `create --dir /srv/mc` puts a server
+outside the home directory.
 
 `adopt <path>` connects a server that was installed by hand. It reads the core and version from the
 folder itself: Forge/NeoForge version directories and `*_args.txt`, `fabric-server-launch.jar` plus
@@ -127,7 +132,7 @@ Spigot), jar manifests (Velocity, SpongeVanilla, Mohist, Youer, Arclight, Crucib
 and `fabric.mod.json` (Cardboard). Only `server.json` is written; existing worlds, configs and jars
 are not moved or changed. If something is not recognised, adopt prints what it found and asks for
 `--core`/`--version` instead of guessing. `update` refuses adopted servers: the tool does not rewrite
-someone else's core jar.
+someone else's core jar. Details and known limits: [docs/adopt.md](docs/adopt.md).
 
 `backup create <name> [--keep 5]` writes a streaming zip with the world, configs, plugins and mods;
 logs, cache, downloaded libraries, the core jar and `server.json` are excluded. Inside the archive
@@ -135,6 +140,16 @@ logs, cache, downloaded libraries, the core jar and `server.json` are excluded. 
 `backup restore <name> <file>` refuses a running server, makes a backup of the current state, verifies
 the archive and swaps the folder through a temporary directory; logs, cache, libraries, the core jar
 and `server.json` stay as they are.
+
+`update <name> --to <version>` first prints a plan (current and target core/build, required Java,
+download size or cache hit), refuses to start if the target has no STABLE build or a suitable JDK is
+missing, and changes nothing with `--dry-run`. A real run stops the server (`--stop`, otherwise a
+running server is refused), makes `backup create`, copies the root jars and `server.json` into the
+hidden `.serverloader-rollback/`, verifies the downloaded jar and atomically replaces it. The world,
+configs, plugins and mods are not touched; `plugins/` and `mods/` only produce a compatibility
+warning. `--no-backup` is possible but warns that the world may become incompatible.
+`update <name> --rollback` returns the previous jars and the `core`/`jar` fields, with a backup of the
+current state first. See [docs/update.md](docs/update.md).
 
 Java for a run is chosen in this order: `--java`, the requirement of the core, `defaultJava` from
 `config.json`, the newest JDK in `javas/`, then `java` from `PATH`.

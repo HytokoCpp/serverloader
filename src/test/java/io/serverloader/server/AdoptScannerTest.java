@@ -105,6 +105,23 @@ class AdoptScannerTest {
     }
 
     @Test
+    void arclightWithFabricLibrariesIsNotMistakenForFabric(@TempDir Path dir) throws IOException {
+        Files.createDirectories(dir.resolve("libraries/net/fabricmc/fabric-loader/0.20.1"));
+        TestJars.write(dir.resolve("server.jar"), java.util.Map.of(
+                "META-INF/MANIFEST.MF",
+                "Manifest-Version: 1.0\r\n"
+                        + "Main-Class: io.izzel.arclight.server.Launcher\r\n"
+                        + "Implementation-Title: Arclight\r\n"
+                        + "Implementation-Version: arclight-26.1.2-1.1.0-SNAPSHOT-9e3febe\r\n\r\n"));
+
+        AdoptScanner.Detection detection = AdoptScanner.scan(dir, catalog);
+
+        assertEquals("arclight", detection.coreId());
+        assertEquals("26.1.2", detection.version());
+        assertEquals("server.jar", detection.launchFile());
+    }
+
+    @Test
     void spongeTitleUsesOnlyItsOwnManifestSection(@TempDir Path dir) throws IOException {
         TestJars.write(dir.resolve("server.jar"), java.util.Map.of(
                 "META-INF/MANIFEST.MF",

@@ -154,11 +154,10 @@ public final class AdoptScanner {
             String minecraft = minecraftVersion(dir);
             findings.add("Quilt" + (build == null ? "" : " (загрузчик " + build + ")")
                     + (minecraft == null ? "" : ", Minecraft " + minecraft));
-            String launch = Files.isRegularFile(quiltLaunch) ? QUILT_LAUNCH : null;
-            if (launch == null) {
-                findings.add("нет " + QUILT_LAUNCH + " — файл запуска не найден");
+            if (!Files.isRegularFile(quiltLaunch)) {
+                return null;
             }
-            return new Detection("quilt", minecraft, build, launch, findings);
+            return new Detection("quilt", minecraft, build, QUILT_LAUNCH, findings);
         }
         Path fabricLoader = libraries.resolve("net/fabricmc/fabric-loader");
         Path fabricLaunch = dir.resolve(FABRIC_LAUNCH);
@@ -170,11 +169,10 @@ public final class AdoptScanner {
             findings.add((legacy ? "LegacyFabric" : "Fabric")
                     + (build == null ? "" : " (загрузчик " + build + ")")
                     + (minecraft == null ? "" : ", Minecraft " + minecraft));
-            String launch = Files.isRegularFile(fabricLaunch) ? FABRIC_LAUNCH : null;
-            if (launch == null) {
-                findings.add("нет " + FABRIC_LAUNCH + " — файл запуска не найден");
+            if (!Files.isRegularFile(fabricLaunch)) {
+                return null;
             }
-            return new Detection(core, minecraft, build, launch, findings);
+            return new Detection(core, minecraft, build, FABRIC_LAUNCH, findings);
         }
         return null;
     }
