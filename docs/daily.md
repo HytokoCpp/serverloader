@@ -99,7 +99,7 @@ serverloader --no-color doctor
 NO_COLOR=1 serverloader list
 ```
 
-`completion bash|zsh|fish` prints a script generated from the actual picocli command tree, so command
+`completion bash|zsh|fish` prints a script built from the actual picocli command tree, so command
 names and options stay in sync with the CLI:
 
 ```bash
@@ -113,7 +113,7 @@ serverloader completion zsh > "${fpath[1]}/_serverloader"
 serverloader completion fish | source
 ```
 
-The generated scripts were syntax-checked with `bash -n` and `zsh -n`; the fish script was inspected
+The scripts were syntax-checked with `bash -n` and `zsh -n`; the fish script was inspected
 but fish is not installed on the test machine, so it was not syntax-checked there. Bash completion
 completes commands, their options and server names from `$SERVERLOADER_HOME/servers` (or
 `~/.serverloader/servers`). Zsh and fish complete commands; zsh falls back to normal file completion

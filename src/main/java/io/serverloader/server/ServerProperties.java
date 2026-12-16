@@ -24,7 +24,7 @@ public final class ServerProperties {
 
     public static String defaults(String motd, int port) {
         return """
-                # Сгенерировано ServerLoader; правьте файл свободно — update его не трогает.
+                # Создано ServerLoader; правьте файл свободно — update его не трогает.
                 server-port=%d
                 motd=%s
                 level-name=world

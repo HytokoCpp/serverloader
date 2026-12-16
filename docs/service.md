@@ -28,7 +28,7 @@ and must be run as root; the tool does not invoke `sudo` itself. On Windows `--s
 `ONSTART` task, which needs administrator rights. On macOS `--system` is refused: system
 LaunchDaemons are a different mechanism and are not supported.
 
-The generated job runs `serverloader run <name> --profile <profile>` with an absolute path to the
+The created job runs `serverloader run <name> --profile <profile>` with an absolute path to the
 tool's launcher, an absolute `--java` path (the one `run` would have chosen) and
 `SERVERLOADER_HOME` pointing at the tool's home. The working directory is the server directory.
 
@@ -89,7 +89,7 @@ to keep the job installed for later.
   pass `--bin` with the real launcher path.
 - Linux restart-on-crash uses the profile's `restartDelaySec` (default 10, exponential backoff is the
   tool's own `autoRestart`, not the unit).
-- Windows `schtasks /TR` has a command-length limit; the generated `.cmd` wrapper keeps the task
+- Windows `schtasks /TR` has a command-length limit; the created `.cmd` wrapper keeps the task
   command short and holds the absolute paths.
 - Logs: launchd writes both stdout and stderr to `servers/<name>/logs/service.log`; systemd writes to
   the user journal (`journalctl --user -u serverloader-<name>`); Windows writes to the same

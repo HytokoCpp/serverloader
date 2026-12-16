@@ -226,7 +226,7 @@ stopped server, and world backups go to `backups/<server>/worlds/<world>/` so a 
 `backup restore` never sees a partial archive. `plugins info` reads `plugin.yml` and
 `paper-plugin.yml` from the installed jar and compares `depend` with installed plugin names;
 `plugins config` only prints existing and expected config paths. `completion bash|zsh|fish` prints an
-autocompletion script generated from the real command tree. Status lines are colored only in a
+autocompletion script built from the real command tree. Status lines are colored only in a
 terminal: `--no-color` and `NO_COLOR` disable it, redirected output stays plain. See
 [docs/daily.md](docs/daily.md).
 
@@ -277,7 +277,7 @@ These are the known gaps, not a roadmap promise:
 - SpigotMC has no usable public API, so it is not a content source; Hangar covers only Paper,
   Velocity and Waterfall plugins, and its required `pluginDependencies` are reported but not installed;
 - autostart and crash recovery are verified end to end on macOS; on Linux and Windows they are covered
-  by generated-unit tests and CI, not by a live system service run;
+  by unit tests and CI, not by a live system service run;
 - `update --to` is live-tested for Paper, Fabric, Quilt and Spigot; Spigot goes through BuildTools
   (slow and machine-dependent), Forge/NeoForge deliberately refuse because a jar rollback cannot
   restore `libraries/`;

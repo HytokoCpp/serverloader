@@ -22,7 +22,7 @@ public final class CompletionScripts {
         Node node = node(root);
         StringBuilder out = new StringBuilder();
         out.append("#!/usr/bin/env bash\n");
-        out.append("# Автодополнение serverloader, сгенерировано из команд самого CLI.\n");
+        out.append("# Автодополнение serverloader, построено из команд самого CLI.\n");
         out.append("# Установка: eval \"$(serverloader completion bash)\" или положите файл в bash_completion.d.\n");
         out.append("_serverloader() {\n");
         int depth = depth(node);
@@ -120,7 +120,7 @@ public final class CompletionScripts {
         Node node = node(root);
         StringBuilder out = new StringBuilder();
         out.append("#compdef serverloader\n");
-        out.append("# Автодополнение serverloader, сгенерировано из команд самого CLI.\n");
+        out.append("# Автодополнение serverloader, построено из команд самого CLI.\n");
         out.append("_serverloader() {\n");
         out.append("  local -a commands\n");
         zshCase(node, 2, "  ", out);
@@ -189,7 +189,7 @@ public final class CompletionScripts {
     public static String fish(CommandSpec root) {
         Node node = node(root);
         StringBuilder out = new StringBuilder();
-        out.append("# Автодополнение serverloader, сгенерировано из команд самого CLI.\n");
+        out.append("# Автодополнение serverloader, построено из команд самого CLI.\n");
         out.append("# Установка: serverloader completion fish | source\n");
         out.append("complete -c serverloader -f\n");
         for (String option : node.options()) {
