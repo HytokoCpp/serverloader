@@ -58,6 +58,10 @@ class JavaInstallerTest {
         assertEquals("21.0.13+11-LTS", runtime.version());
     }
 
+    private static String executableName() {
+        return JavaRuntime.javaExecutable(Path.of("")).getFileName().toString();
+    }
+
     private static void writeTarGz(Path archive, Path workDir) throws IOException {
         try (OutputStream file = Files.newOutputStream(archive);
              GzipCompressorOutputStream gzip = new GzipCompressorOutputStream(file);
@@ -66,7 +70,7 @@ class JavaInstallerTest {
             addDirectory(tar, "jdk-21.0.1/");
             addDirectory(tar, "jdk-21.0.1/bin/");
             byte[] script = "#!/bin/sh\n".getBytes(StandardCharsets.UTF_8);
-            TarArchiveEntry entry = new TarArchiveEntry("jdk-21.0.1/bin/java");
+            TarArchiveEntry entry = new TarArchiveEntry("jdk-21.0.1/bin/" + executableName());
             entry.setSize(script.length);
             entry.setMode(0755);
             tar.putArchiveEntry(entry);
