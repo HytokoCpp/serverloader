@@ -1,0 +1,108 @@
+package io.serverloader.cli;
+
+import io.serverloader.home.Config;
+import io.serverloader.home.ServerLoaderHome;
+import io.serverloader.javaenv.Adoptium;
+import io.serverloader.javaenv.InstalledJavas;
+import io.serverloader.javaenv.JavaInstaller;
+import io.serverloader.javaenv.JavaResolver;
+import io.serverloader.meta.CoreProviders;
+import io.serverloader.net.Downloader;
+import io.serverloader.net.Http;
+import io.serverloader.server.ServerInstaller;
+import io.serverloader.server.ServerRegistry;
+import java.nio.file.Path;
+
+/**
+ * Зависимости команд, собранные один раз: дом, сеть, провайдеры ядер, Java и установщик.
+ * Создаётся лениво, поэтому {@code --help} и {@code --version} не трогают ни диск, ни сеть.
+ */
+public final class Services {
+
+    private final ServerLoaderHome home;
+    private Http http;
+    private Config config;
+    private Downloader downloader;
+    private CoreProviders providers;
+    private InstalledJavas installedJavas;
+    private JavaResolver javaResolver;
+    private ServerRegistry registry;
+    private ServerInstaller installer;
+
+    public Services(Path homeOverride) {
+        this.home = homeOverride == null ? ServerLoaderHome.resolve() : ServerLoaderHome.at(homeOverride);
+    }
+
+    public ServerLoaderHome home() {
+        return home;
+    }
+
+    public Http http() {
+        if (http == null) {
+            http = new Http();
+        }
+        return http;
+    }
+
+    public Config config() {
+        if (config == null) {
+            config = Config.load(home.configFile());
+        }
+        return config;
+    }
+
+    public void reloadConfig() {
+        config = Config.load(home.configFile());
+        javaResolver = null;
+    }
+
+    public Downloader downloader() {
+        if (downloader == null) {
+            downloader = new Downloader(http());
+        }
+        return downloader;
+    }
+
+    public CoreProviders providers() {
+        if (providers == null) {
+            providers = new CoreProviders(http());
+        }
+        return providers;
+    }
+
+    public InstalledJavas installedJavas() {
+        if (installedJavas == null) {
+            installedJavas = new InstalledJavas(home.javasDir());
+        }
+        return installedJavas;
+    }
+
+    public JavaResolver javaResolver() {
+        if (javaResolver == null) {
+            javaResolver = new JavaResolver(installedJavas(), config());
+        }
+        return javaResolver;
+    }
+
+    public ServerRegistry registry() {
+        if (registry == null) {
+            registry = new ServerRegistry(home);
+        }
+        return registry;
+    }
+
+    public ServerInstaller installer() {
+        if (installer == null) {
+            installer = new ServerInstaller(home, providers(), downloader(), javaResolver());
+        }
+        return installer;
+    }
+
+    public Adoptium adoptium() {
+        return new Adoptium(http());
+    }
+
+    public JavaInstaller javaInstaller() {
+        return new JavaInstaller(home, adoptium(), downloader());
+    }
+}

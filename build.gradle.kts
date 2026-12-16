@@ -10,8 +10,17 @@ repositories {
     mavenCentral()
 }
 
+val picocliVersion = "4.7.7"
+val gsonVersion = "2.15.0"
+val commonsCompressVersion = "1.28.0"
+val junitVersion = "6.1.3"
+
 dependencies {
-    testImplementation(platform("org.junit:junit-bom:6.1.3"))
+    implementation("info.picocli:picocli:$picocliVersion")
+    implementation("com.google.code.gson:gson:$gsonVersion")
+    implementation("org.apache.commons:commons-compress:$commonsCompressVersion")
+
+    testImplementation(platform("org.junit:junit-bom:$junitVersion"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
@@ -24,16 +33,41 @@ java {
 tasks.withType<JavaCompile>().configureEach {
     options.release = 21
     options.encoding = "UTF-8"
+    options.compilerArgs.add("-Xlint:all,-serial,-processing")
 }
 
 application {
-    mainClass = "io.serverloader.Main"
+    mainClass = "io.serverloader.cli.ServerLoaderCli"
+    applicationName = "serverloader"
     applicationDefaultJvmArgs = listOf("-Dfile.encoding=UTF-8")
+}
+
+distributions {
+    main {
+        contents {
+            from("scripts/serverloader.sh") {
+                into("bin")
+                filePermissions { unix("rwxr-xr-x") }
+            }
+            from("scripts/serverloader.bat") {
+                into("bin")
+            }
+        }
+    }
 }
 
 tasks.test {
     useJUnitPlatform()
     testLogging {
         events("passed", "skipped", "failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
     }
+}
+
+tasks.register<JavaExec>("smokeLog") {
+    group = "verification"
+    description = "Печатает версию собранного приложения"
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass = "io.serverloader.cli.ServerLoaderCli"
+    args("--version")
 }
