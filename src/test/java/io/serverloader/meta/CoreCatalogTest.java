@@ -25,7 +25,7 @@ class CoreCatalogTest {
         assertTrue(catalog.find("purpur").isPresent());
         assertTrue(catalog.find("fabric").isPresent());
         assertTrue(catalog.find("velocity").isPresent());
-        assertTrue(catalog.ids().size() >= 88, "каталог должен содержать весь список аудита (88 ядер)");
+        assertEquals(67, catalog.ids().size(), "в каталоге остались только проверенные ядра");
     }
 
     @Test

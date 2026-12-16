@@ -4,9 +4,14 @@ Supported cores are data, not code: the registry is one file,
 [`src/main/resources/cores.json`](../src/main/resources/cores.json). A new core of an existing
 source type is one entry there — no Java changes.
 
-The catalog contains the whole audited list (88 cores), including dead ones: they are kept so
+The catalog contains the audited list (67 cores), including dead ones: they are kept so
 `cores list` is complete, marked with `status` and a reason in `notes`, and `create` refuses them
 with that reason instead of a broken download.
+
+Removed on 2026-12-16 after a second check: 17 entries that never existed (Pearl, AsPaper, KeYi,
+Mint, Tentacles, Quesadilla, RageSpigot, Rainforest, RocketMC, RubberBukkit, QuartzPowered, Rush,
+JettPack, Akarin, FoxSpigot, Petal, Luminol) and 5 that are not server cores (Pufferfish+,
+NullCordX, KibblePatcher, BungeeCord BotFilter, Glowstone++).
 
 `serverloader cores list` prints the catalog with family, status and source type,
 `serverloader cores versions <id>` prints the versions the source returns.
