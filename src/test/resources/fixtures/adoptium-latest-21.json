@@ -1,0 +1,48 @@
+[
+  {
+    "binary": {
+      "architecture": "aarch64",
+      "download_count": 408730,
+      "heap_size": "normal",
+      "image_type": "jdk",
+      "installer": {
+        "checksum": "efaa8da42730b7128a0876bfffa9402e329ad54c66395a2ab34daacedb069321",
+        "checksum_link": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jdk_aarch64_mac_hotspot_21.0.13.1_2.pkg.sha256.txt",
+        "download_count": 100145,
+        "link": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jdk_aarch64_mac_hotspot_21.0.13.1_2.pkg",
+        "metadata_link": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jdk_aarch64_mac_hotspot_21.0.13.1_2.pkg.json",
+        "name": "OpenJDK21U-jdk_aarch64_mac_hotspot_21.0.13.1_2.pkg",
+        "signature_link": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jdk_aarch64_mac_hotspot_21.0.13.1_2.pkg.sig",
+        "size": 200287379
+      },
+      "jvm_impl": "hotspot",
+      "os": "mac",
+      "package": {
+        "checksum": "48067f2b7c958ed104a9d8a5749be7d25220b0a356b4d2d1bcfaab3e16ad0b14",
+        "checksum_link": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jdk_aarch64_mac_hotspot_21.0.13.1_2.tar.gz.sha256.txt",
+        "download_count": 308585,
+        "link": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jdk_aarch64_mac_hotspot_21.0.13.1_2.tar.gz",
+        "metadata_link": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jdk_aarch64_mac_hotspot_21.0.13.1_2.tar.gz.json",
+        "name": "OpenJDK21U-jdk_aarch64_mac_hotspot_21.0.13.1_2.tar.gz",
+        "signature_link": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jdk_aarch64_mac_hotspot_21.0.13.1_2.tar.gz.sig",
+        "size": 199772678
+      },
+      "project": "jdk",
+      "scm_ref": "jdk-21.0.13.1+2_adopt",
+      "updated_at": "2026-11-18T15:42:04Z"
+    },
+    "release_link": "https://github.com/adoptium/temurin21-binaries/releases/tag/jdk-21.0.13.1%2B2",
+    "release_name": "jdk-21.0.13.1+2",
+    "vendor": "eclipse",
+    "version": {
+      "build": 2,
+      "major": 21,
+      "minor": 0,
+      "openjdk_version": "21.0.13.1+2-LTS",
+      "optional": "LTS",
+      "patch": 1,
+      "security": 13,
+      "semver": "21.0.13+100000002.0.LTS"
+    }
+  }
+]
