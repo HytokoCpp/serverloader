@@ -41,8 +41,8 @@ class ServerRunnerTest {
         List<String> command = runner.command();
 
         String java = JavaRuntime.javaExecutable(dir.resolve("jdk")).toString();
-        assertEquals(List.of(java, "-XX:+UseG1GC", "-Xms1G", "-Xmx2G", "-jar", "server.jar",
-                "-Dfoo=bar", "nogui"), command);
+        assertEquals(List.of(java, "-XX:+UseG1GC", "-Xms1G", "-Xmx2G", "-jar",
+                dir.resolve("server.jar").toString(), "-Dfoo=bar", "nogui"), command);
     }
 
     @Test
@@ -54,7 +54,7 @@ class ServerRunnerTest {
 
         assertFalse(command.contains("nogui"));
         assertTrue(command.contains("-jar"));
-        assertEquals("server.jar", command.get(command.indexOf("-jar") + 1));
+        assertTrue(command.get(command.indexOf("-jar") + 1).endsWith("server.jar"));
     }
 
     @Test
@@ -77,6 +77,6 @@ class ServerRunnerTest {
         ServerRunner runner = new ServerRunner(fakeJava(dir), ServerLayout.of(dir), manifest,
                 "default", Profile.ofMemory(Memory.DEFAULT), false);
 
-        assertTrue(runner.command().contains("fabric-server-launch.jar"));
+        assertTrue(runner.command().stream().anyMatch(arg -> arg.endsWith("fabric-server-launch.jar")));
     }
 }

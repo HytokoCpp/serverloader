@@ -50,7 +50,7 @@ public final class ServerRunner {
         command.add("-Xms" + profile.memory().minHuman());
         command.add("-Xmx" + profile.memory().maxHuman());
         command.add("-jar");
-        command.add(manifest.jarFile());
+        command.add(layout.jarFile(manifest.jarFile()).toString());
         command.addAll(profile.serverArgs());
         if (needsNoGui()) {
             command.add("nogui");

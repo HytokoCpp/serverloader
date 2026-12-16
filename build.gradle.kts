@@ -42,11 +42,21 @@ application {
     applicationDefaultJvmArgs = listOf("-Dfile.encoding=UTF-8")
 }
 
+// Стандартные скрипты Gradle не нужны: у нас свои лаунчеры, которые ищут Java в javas/.
+tasks.startScripts {
+    enabled = false
+}
+
 distributions {
     main {
         contents {
             from("scripts/serverloader.sh") {
                 into("bin")
+                filePermissions { unix("rwxr-xr-x") }
+            }
+            from("scripts/serverloader.sh") {
+                into("bin")
+                rename { "serverloader" }
                 filePermissions { unix("rwxr-xr-x") }
             }
             from("scripts/serverloader.bat") {

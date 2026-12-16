@@ -26,6 +26,8 @@ public final class Http {
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(20);
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(60);
     private static final Duration DOWNLOAD_TIMEOUT = Duration.ofMinutes(45);
+    /** Сколько ждать хоть одного нового байта, прежде чем считать соединение мёртвым. */
+    private static final Duration STALL_TIMEOUT = Duration.ofSeconds(45);
 
     private final HttpClient client;
     private final Duration requestTimeout;
@@ -100,20 +102,27 @@ public final class Http {
                 Files.createDirectories(target.toAbsolutePath().getParent());
                 try (InputStream in = response.body();
                      OutputStream out = Files.newOutputStream(target)) {
-                    byte[] buffer = new byte[128 * 1024];
-                    long downloaded = 0;
-                    long lastReport = 0;
-                    int read;
-                    while ((read = in.read(buffer)) != -1) {
-                        out.write(buffer, 0, read);
-                        downloaded += read;
-                        if (progress != null && (downloaded - lastReport > 2L * 1024 * 1024 || downloaded == total)) {
-                            progress.update(downloaded, total);
-                            lastReport = downloaded;
+                    StallWatchdog watchdog = StallWatchdog.start(in, STALL_TIMEOUT);
+                    try {
+                        byte[] buffer = new byte[128 * 1024];
+                        long downloaded = 0;
+                        long lastReport = 0;
+                        int read;
+                        while ((read = in.read(buffer)) != -1) {
+                            watchdog.touch();
+                            out.write(buffer, 0, read);
+                            downloaded += read;
+                            if (progress != null && (downloaded - lastReport > 2L * 1024 * 1024
+                                    || downloaded == total)) {
+                                progress.update(downloaded, total);
+                                lastReport = downloaded;
+                            }
                         }
-                    }
-                    if (progress != null) {
-                        progress.update(downloaded, total < 0 ? downloaded : total);
+                        if (progress != null) {
+                            progress.update(downloaded, total < 0 ? downloaded : total);
+                        }
+                    } finally {
+                        watchdog.stop();
                     }
                 }
                 return;
@@ -169,6 +178,56 @@ public final class Http {
             Files.deleteIfExists(path);
         } catch (IOException ignored) {
             // временный файл всё равно перезапишется следующей попыткой
+        }
+    }
+
+    /**
+     * Сторож зависшей загрузки: если поток не присылает байтов дольше timeout, соединение закрывается,
+     * чтение падает с IOException, и {@link #download} повторяет попытку вместо бесконечного ожидания.
+     */
+    private static final class StallWatchdog {
+
+        private final Thread thread;
+        private volatile long lastActivity;
+        private volatile boolean running = true;
+
+        private StallWatchdog(InputStream stream, Duration timeout) {
+            this.lastActivity = System.nanoTime();
+            this.thread = new Thread(() -> {
+                long limit = timeout.toNanos();
+                while (running) {
+                    try {
+                        Thread.sleep(1000);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        return;
+                    }
+                    if (running && System.nanoTime() - lastActivity > limit) {
+                        try {
+                            stream.close();
+                        } catch (IOException ignored) {
+                            // поток и так мёртв
+                        }
+                        return;
+                    }
+                }
+            }, "serverloader-download-watchdog");
+            this.thread.setDaemon(true);
+        }
+
+        static StallWatchdog start(InputStream stream, Duration timeout) {
+            StallWatchdog watchdog = new StallWatchdog(stream, timeout);
+            watchdog.thread.start();
+            return watchdog;
+        }
+
+        void touch() {
+            lastActivity = System.nanoTime();
+        }
+
+        void stop() {
+            running = false;
+            thread.interrupt();
         }
     }
 

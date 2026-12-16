@@ -81,6 +81,50 @@ public record JavaRuntime(int major, String version, Path home, Path executable)
         return -1;
     }
 
+    /**
+     * Находит домашнюю папку JDK: сначала по симлинку, потом по файлу release, и лишь затем
+     * спрашивает JVM про java.home — так делают дистрибутивные обёртки вроде /usr/bin/java.
+     */
+    private static Path resolveHome(Path executable) {
+        Path probed = probeJavaHome(executable);
+        if (probed != null) {
+            return probed;
+        }
+        try {
+            Path real = executable.toRealPath();
+            Path candidate = real.getParent() == null ? null : real.getParent().getParent();
+            if (candidate != null && (looksLikeJdkHome(candidate) || Files.isRegularFile(candidate.resolve("release")))) {
+                return candidate;
+            }
+        } catch (IOException ignored) {
+            return null;
+        }
+        return null;
+    }
+
+    static Path probeJavaHome(Path executable) {
+        try {
+            Process process = new ProcessBuilder(executable.toString(), "-XshowSettings:properties", "-version")
+                    .redirectErrorStream(true)
+                    .start();
+            String output = new String(process.getInputStream().readAllBytes());
+            process.waitFor();
+            Matcher matcher = Pattern.compile("java\\.home = (.+)").matcher(output);
+            if (matcher.find()) {
+                Path home = Path.of(matcher.group(1).trim());
+                if (Files.isRegularFile(javaExecutable(home))) {
+                    return home;
+                }
+            }
+        } catch (IOException e) {
+            return null;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return null;
+        }
+        return null;
+    }
+
     private static boolean isWindows() {
         return System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("win");
     }
@@ -99,13 +143,9 @@ public record JavaRuntime(int major, String version, Path home, Path executable)
             }
             Path candidate = Path.of(dir).resolve(name);
             if (Files.isRegularFile(candidate)) {
-                try {
-                    Path realHome = candidate.toRealPath().getParent().getParent();
-                    if (looksLikeJdkHome(realHome) || Files.isRegularFile(realHome.resolve("release"))) {
-                        return Optional.of(JavaRuntime.of(realHome));
-                    }
-                } catch (IOException ignored) {
-                    // битый symlink в PATH — просто идём дальше
+                Path home = resolveHome(candidate);
+                if (home != null) {
+                    return Optional.of(JavaRuntime.of(home));
                 }
             }
         }

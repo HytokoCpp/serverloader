@@ -54,6 +54,7 @@ public final class DoctorCommand extends BaseCommand implements Callable<Integer
         Integer defaultJava = services().config().defaultJava();
         rows.add(row("Java по умолчанию", "ok", defaultJava == null ? "auto" : defaultJava.toString()));
 
+        java.util.Map<Integer, java.util.List<String>> portsInUse = new java.util.LinkedHashMap<>();
         for (ServerRegistry.Entry entry : services().registry().all()) {
             if (!entry.managed()) {
                 rows.add(row("сервер " + entry.name(), "внимание", "не управляется утилитой (нет server.json)"));
@@ -70,6 +71,7 @@ public final class DoctorCommand extends BaseCommand implements Callable<Integer
                     entry.manifest().profile(null).port() == null ? 25565 : entry.manifest().profile(null).port());
             boolean running = ProcessControl.isRunning(entry.layout());
             boolean busy = portBusy(port);
+            portsInUse.computeIfAbsent(port, key -> new java.util.ArrayList<>()).add(entry.name());
             if (busy && !running) {
                 rows.add(row("порт " + port + " (" + entry.name() + ")", "проблема", "занят другим процессом"));
                 broken = true;
@@ -78,6 +80,14 @@ public final class DoctorCommand extends BaseCommand implements Callable<Integer
                         running ? "занят этим сервером" : "свободен"));
             }
         }
+
+        portsInUse.forEach((port, names) -> {
+            if (names.size() > 1) {
+                rows.add(row("порты серверов", "внимание",
+                        "порт " + port + " указан у " + String.join(", ", names)
+                                + " — одновременно они не запустятся"));
+            }
+        });
 
         Console.table(List.of("ПРОВЕРКА", "СТАТУС", "ДЕТАЛИ"), rows);
         Console.line("");
