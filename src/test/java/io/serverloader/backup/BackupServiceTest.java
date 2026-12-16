@@ -188,7 +188,7 @@ class BackupServiceTest {
 
         BackupService.CreateResult result = service.createWorld(entry, world, 5, null);
 
-        assertTrue(result.summary().archive().toString()
+        assertTrue(result.summary().archive().toString().replace('\\', '/')
                 .contains("backups/surv/worlds/world/"));
         Set<String> entries = zipEntries(result.summary().archive());
         assertTrue(entries.contains("world/level.dat"));

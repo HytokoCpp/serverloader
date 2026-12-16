@@ -106,7 +106,7 @@ class ServerPropertiesTest {
         String content = Files.readString(layout.propertiesFile());
         assertTrue(content.contains("# header"));
         assertTrue(content.contains("motd=keep me"));
-        assertTrue(content.contains("\n\n"));
+        assertTrue(content.lines().anyMatch(String::isBlank));
         assertTrue(content.contains("# tail"));
         assertTrue(content.contains("server-port=25565"));
         assertTrue(!content.contains("enable-rcon"));
