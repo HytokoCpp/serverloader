@@ -1,7 +1,7 @@
 <component name="ProjectRunConfigurationManager">
   <configuration default="false" name="ServerLoader CLI" type="Application" factoryName="Application">
     <option name="MAIN_CLASS_NAME" value="io.serverloader.Main" />
-    <module name="serverloader.main" />
+    <module name="ServerLoader.main" />
     <option name="PROGRAM_PARAMETERS" value="" />
     <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
     <method v="2">
