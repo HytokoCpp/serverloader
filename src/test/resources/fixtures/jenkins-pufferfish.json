@@ -1,0 +1,55 @@
+{
+  "_class": "hudson.model.FreeStyleProject",
+  "builds": [
+    {
+      "_class": "hudson.model.FreeStyleBuild",
+      "artifacts": [
+        {
+          "fileName": "pufferfish-paperclip-1.21.10-R0.1-SNAPSHOT-mojmap.jar",
+          "relativePath": "pufferfish-server/build/libs/pufferfish-paperclip-1.21.10-R0.1-SNAPSHOT-mojmap.jar"
+        }
+      ],
+      "number": 39,
+      "result": "SUCCESS"
+    },
+    {
+      "_class": "hudson.model.FreeStyleBuild",
+      "artifacts": [
+        {
+          "fileName": "pufferfish-paperclip-1.21.10-R0.1-SNAPSHOT-mojmap.jar",
+          "relativePath": "pufferfish-server/build/libs/pufferfish-paperclip-1.21.10-R0.1-SNAPSHOT-mojmap.jar"
+        }
+      ],
+      "number": 38,
+      "result": "SUCCESS"
+    },
+    {
+      "_class": "hudson.model.FreeStyleBuild",
+      "artifacts": [
+        {
+          "fileName": "pufferfish-paperclip-1.21.10-R0.1-SNAPSHOT-mojmap.jar",
+          "relativePath": "pufferfish-server/build/libs/pufferfish-paperclip-1.21.10-R0.1-SNAPSHOT-mojmap.jar"
+        }
+      ],
+      "number": 37,
+      "result": "SUCCESS"
+    },
+    {
+      "_class": "hudson.model.FreeStyleBuild",
+      "artifacts": [],
+      "number": 34,
+      "result": "FAILURE"
+    },
+    {
+      "_class": "hudson.model.FreeStyleBuild",
+      "artifacts": [
+        {
+          "fileName": "pufferfish-paperclip-1.21.8-R0.1-SNAPSHOT-mojmap.jar",
+          "relativePath": "pufferfish-server/build/libs/pufferfish-paperclip-1.21.8-R0.1-SNAPSHOT-mojmap.jar"
+        }
+      ],
+      "number": 33,
+      "result": "SUCCESS"
+    }
+  ]
+}

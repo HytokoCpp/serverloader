@@ -10,6 +10,7 @@ import io.serverloader.meta.CoreProviders;
 import io.serverloader.net.Downloader;
 import io.serverloader.net.Http;
 import io.serverloader.server.ServerInstaller;
+import io.serverloader.server.ServerManifest;
 import io.serverloader.server.ServerRegistry;
 import java.nio.file.Path;
 
@@ -96,6 +97,22 @@ public final class Services {
             installer = new ServerInstaller(home, providers(), downloader(), javaResolver());
         }
         return installer;
+    }
+
+    /** Java, которую просит ядро сервера: правила живут в каталоге, а не в коде команды. */
+    public int requiredJava(ServerManifest manifest) {
+        if (manifest.core() == null) {
+            return io.serverloader.meta.JavaRequirement.NEWEST_KNOWN;
+        }
+        return providers().definition(manifest.core().id()).javaRequirement().resolve(manifest.core().version());
+    }
+
+    /** Прокси не понимают аргумент nogui — это свойство записи каталога. */
+    public boolean addNoGui(ServerManifest manifest) {
+        if (manifest.core() == null) {
+            return true;
+        }
+        return providers().definition(manifest.core().id()).noGui();
     }
 
     public Adoptium adoptium() {

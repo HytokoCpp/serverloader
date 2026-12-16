@@ -1,0 +1,58 @@
+[
+  {
+    "tag_name": "26.2-R2.3.0",
+    "name": "26.2-R2.3.0",
+    "draft": false,
+    "prerelease": false,
+    "published_at": "2026-07-16T08:57:29Z",
+    "assets": [
+      {
+        "name": "gale-26.2-R2.3.0.jar",
+        "browser_download_url": "https://github.com/GaleMC/Gale/releases/download/26.2-R2.3.0/gale-26.2-R2.3.0.jar",
+        "size": 61804785
+      }
+    ]
+  },
+  {
+    "tag_name": "26.2-R2.1.0",
+    "name": "26.2-R2.1.0",
+    "draft": false,
+    "prerelease": false,
+    "published_at": "2026-07-06T13:59:57Z",
+    "assets": [
+      {
+        "name": "gale-26.2-R2.1.0.jar",
+        "browser_download_url": "https://github.com/GaleMC/Gale/releases/download/26.2-R2.1.0/gale-26.2-R2.1.0.jar",
+        "size": 60890892
+      }
+    ]
+  },
+  {
+    "tag_name": "26.2-R2.0.0",
+    "name": "26.2-R2.0.0",
+    "draft": false,
+    "prerelease": false,
+    "published_at": "2026-06-24T19:00:42Z",
+    "assets": [
+      {
+        "name": "gale-26.2-R2.0.0.jar",
+        "browser_download_url": "https://github.com/GaleMC/Gale/releases/download/26.2-R2.0.0/gale-26.2-R2.0.0.jar",
+        "size": 60879719
+      }
+    ]
+  },
+  {
+    "tag_name": "v0.6.10",
+    "name": "v0.6.10 (MC 1.20.1)",
+    "draft": false,
+    "prerelease": false,
+    "published_at": "2023-09-16T18:12:12Z",
+    "assets": [
+      {
+        "name": "gale-paperclip-1.20.1-R0.1-SNAPSHOT-reobf.jar",
+        "browser_download_url": "https://github.com/GaleMC/Gale/releases/download/v0.6.10/gale-paperclip-1.20.1-R0.1-SNAPSHOT-reobf.jar",
+        "size": 43350158
+      }
+    ]
+  }
+]

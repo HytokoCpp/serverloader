@@ -27,8 +27,10 @@ public final class Downloader {
      */
     public Path fetch(String url, Checksum checksum, String fileName, Path cacheDir) {
         String safeName = sanitize(fileName);
-        Path cached = cacheDir.resolve(checksum.algorithm().id() + "-" + checksum.value() + "-" + safeName);
-        if (Files.isRegularFile(cached) && verify(cached, checksum)) {
+        Path cached = checksum == null
+                ? cacheDir.resolve("unverified-" + Integer.toHexString(url.hashCode()) + "-" + safeName)
+                : cacheDir.resolve(checksum.algorithm().id() + "-" + checksum.value() + "-" + safeName);
+        if (Files.isRegularFile(cached) && (checksum == null || verify(cached, checksum))) {
             return cached;
         }
         Path partial = cacheDir.resolve(safeName + ".part");
@@ -40,9 +42,12 @@ public final class Downloader {
         }
 
         System.out.println("Скачивание " + safeName);
+        if (checksum == null) {
+            System.out.println("  источник не публикует контрольную сумму — файл не проверяется");
+        }
         http.download(url, partial, -1, new ConsoleProgress(safeName));
 
-        if (!verify(partial, checksum)) {
+        if (checksum != null && !verify(partial, checksum)) {
             String actual;
             try {
                 actual = checksum.compute(partial);

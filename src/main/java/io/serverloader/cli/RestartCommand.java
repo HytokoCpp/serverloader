@@ -50,9 +50,10 @@ public final class RestartCommand extends BaseCommand implements Callable<Intege
         }
 
         JavaResolver.Choice choice = services().javaResolver()
-                .resolve(java != null ? java : profile.java(), RunCommand.requiredJava(manifest));
+                .resolve(java != null ? java : profile.java(), services().requiredJava(manifest));
         ServerRunner runner = new ServerRunner(choice.runtime(), entry.layout(), manifest,
-                profileName == null ? manifest.defaultProfile() : profileName, profile, true);
+                profileName == null ? manifest.defaultProfile() : profileName, profile, true,
+                services().addNoGui(manifest));
         long pid = runner.startDetached();
         Console.ok("Сервер " + name + " запущен в фоне, pid " + pid);
         Console.info("лог: " + entry.layout().latestLog());

@@ -3,7 +3,7 @@ package io.serverloader.cli;
 import io.serverloader.home.Config;
 import io.serverloader.javaenv.JavaResolver;
 import io.serverloader.javaenv.JavaRuntime;
-import io.serverloader.meta.CoreId;
+import io.serverloader.meta.CoreDefinition;
 import io.serverloader.server.Memory;
 import io.serverloader.server.ServerInstaller;
 import io.serverloader.server.ServerManifest;
@@ -52,7 +52,7 @@ public final class CreateCommand extends BaseCommand implements Callable<Integer
 
     @Override
     public Integer call() {
-        CoreId coreId = CoreId.require(core);
+        CoreDefinition definition = services().providers().catalog().require(core);
         Memory requestedMemory = Memory.parse(memory);
         Path target = dir != null ? dir : home().serverDir(name);
         if (!name.matches("[A-Za-z0-9._-]+")) {
@@ -63,13 +63,13 @@ public final class CreateCommand extends BaseCommand implements Callable<Integer
 
         ServerInstaller installer = services().installer();
         ServerInstaller.Result result = installer.create(new ServerInstaller.CreateRequest(
-                name, coreId, version, build, target, java, requestedMemory, acceptEula,
+                name, definition.id(), version, build, target, java, requestedMemory, acceptEula,
                 motd.isBlank() ? "ServerLoader: " + name : motd));
 
         ServerManifest manifest = result.manifest();
         Console.line("");
         Console.ok("Сервер " + name + " создан: " + result.layout().dir());
-        Console.info("ядро:     " + coreId.displayName() + " " + manifest.core().version()
+        Console.info("ядро:     " + definition.name() + " " + manifest.core().version()
                 + (manifest.core().build() == null ? "" : " build " + manifest.core().build()));
         Console.info("jar:      " + manifest.jarFile());
         Console.info("память:   " + requestedMemory);
@@ -87,8 +87,7 @@ public final class CreateCommand extends BaseCommand implements Callable<Integer
     private String describeJava(ServerManifest manifest) {
         try {
             JavaResolver.Choice choice = services().javaResolver()
-                    .resolve(manifest.profile(null).java(),
-                            io.serverloader.meta.JavaRequirement.forMinecraft(manifest.core().version()));
+                    .resolve(manifest.profile(null).java(), services().requiredJava(manifest));
             return choice.describe();
         } catch (ServerLoaderException e) {
             return "не найдена — " + e.getMessage().lines().findFirst().orElse("нужна установка");

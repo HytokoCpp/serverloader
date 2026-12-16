@@ -1,0 +1,336 @@
+[
+  {
+    "id": "vanilla",
+    "name": "Vanilla",
+    "family": "vanilla",
+    "sourceType": "mojang",
+    "source": {
+      "manifest": "https://launchermeta.mojang.com/mc/game/version_manifest_v2.json"
+    },
+    "versions": {
+      "url": "https://launchermeta.mojang.com/mc/game/version_manifest_v2.json"
+    },
+    "artifact": {
+      "template": "{serverUrl}",
+      "fileName": "minecraft_server-{version}.jar"
+    },
+    "checksum": {
+      "algo": "sha1",
+      "where": "response"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "официальный сервер Mojang; проверено 2026-12-16 на 26.4",
+    "docs": "https://www.minecraft.net/download/server"
+  },
+  {
+    "id": "paper",
+    "name": "Paper",
+    "family": "paper",
+    "sourceType": "papermc-v3",
+    "source": {
+      "api": "https://fill.papermc.io/v3",
+      "project": "paper"
+    },
+    "versions": {
+      "url": "https://fill.papermc.io/v3/projects/paper",
+      "template": "https://fill.papermc.io/v3/projects/paper/versions/{version}/builds"
+    },
+    "artifact": {
+      "template": "{url}",
+      "asset": "server:default"
+    },
+    "checksum": {
+      "algo": "sha256",
+      "where": "response"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "проверено 2026-12-16 на 26.4; старый v2 API выключен, только v3",
+    "docs": "https://docs.papermc.io/paper"
+  },
+  {
+    "id": "folia",
+    "name": "Folia",
+    "family": "paper",
+    "sourceType": "papermc-v3",
+    "source": {
+      "api": "https://fill.papermc.io/v3",
+      "project": "folia"
+    },
+    "versions": {
+      "url": "https://fill.papermc.io/v3/projects/folia",
+      "template": "https://fill.papermc.io/v3/projects/folia/versions/{version}/builds"
+    },
+    "artifact": {
+      "template": "{url}",
+      "asset": "server:default"
+    },
+    "checksum": {
+      "algo": "sha256",
+      "where": "response"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "проверено 2026-12-16 на 26.3; многопоточные регионы, плагины Spigot не все совместимы",
+    "docs": "https://github.com/PaperMC/Folia"
+  },
+  {
+    "id": "purpur",
+    "name": "Purpur",
+    "family": "paper",
+    "sourceType": "purpur",
+    "source": {
+      "api": "https://api.purpurmc.org/v2/purpur"
+    },
+    "versions": {
+      "url": "https://api.purpurmc.org/v2/purpur",
+      "template": "{api}/{version}"
+    },
+    "artifact": {
+      "template": "{api}/{version}/{build}/download",
+      "fileName": "purpur-{version}-{build}.jar"
+    },
+    "checksum": {
+      "algo": "md5",
+      "where": "response",
+      "template": "{api}/{version}/{build}"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "проверено 2026-12-16 на 1.21.11 (билд 2568); md5 выдаётся на конкретный билд",
+    "docs": "https://purpurmc.org/docs"
+  },
+  {
+    "id": "leaf",
+    "name": "Leaf",
+    "family": "paper",
+    "sourceType": "github-releases",
+    "source": {
+      "repo": "Winds-Studio/Leaf"
+    },
+    "versions": {
+      "url": "https://api.github.com/repos/Winds-Studio/Leaf/releases?per_page=100",
+      "stripPrefix": "ver-"
+    },
+    "artifact": {
+      "template": "{url}",
+      "assetRegex": "leaf-.*\\.jar"
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "проверено 2026-12-16: тег ver-26.3, файл leaf-26.3-39.jar",
+    "docs": "https://github.com/Winds-Studio/Leaf"
+  },
+  {
+    "id": "gale",
+    "name": "Gale",
+    "family": "paper",
+    "sourceType": "github-releases",
+    "source": {
+      "repo": "GaleMC/Gale"
+    },
+    "versions": {
+      "url": "https://api.github.com/repos/GaleMC/Gale/releases?per_page=100",
+      "versionRegex": "^(\\d+\\.\\d+)"
+    },
+    "artifact": {
+      "template": "{url}",
+      "assetRegex": "gale-.*\\.jar"
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "проверено 2026-12-16: тег 26.2-R2.3.0, файл gale-26.2-R2.3.0.jar; версия вытаскивается из тега",
+    "docs": "https://github.com/GaleMC/Gale"
+  },
+  {
+    "id": "pufferfish",
+    "name": "Pufferfish",
+    "family": "paper",
+    "sourceType": "jenkins",
+    "source": {
+      "base": "https://ci.pufferfish.host"
+    },
+    "versions": {
+      "jobs": {
+        "1.21.10": "Pufferfish-1.21",
+        "1.20.4": "Pufferfish-1.20",
+        "1.19.4": "Pufferfish-1.19",
+        "1.18.2": "Pufferfish-1.18",
+        "1.17.1": "Pufferfish-1.17"
+      }
+    },
+    "artifact": {
+      "template": "{base}/job/{job}/{build}/artifact/{file}",
+      "assetRegex": "(?i)pufferfish.*\\.jar"
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "проверено 2026-12-16: job-ы 1.17-1.21, версии патчей из имён артефактов",
+    "docs": "https://github.com/pufferfish-gg/Pufferfish"
+  },
+  {
+    "id": "fabric",
+    "name": "Fabric",
+    "family": "modloader",
+    "sourceType": "fabric",
+    "source": {
+      "meta": "https://meta.fabricmc.net/v2",
+      "maven": "https://maven.fabricmc.net/net/fabricmc/fabric-installer"
+    },
+    "versions": {
+      "url": "https://meta.fabricmc.net/v2/versions/game",
+      "template": "{meta}/versions/loader/{version}"
+    },
+    "artifact": {
+      "template": "{maven}/{installerVersion}/fabric-installer-{installerVersion}.jar",
+      "fileName": "fabric-installer-{installerVersion}.jar"
+    },
+    "checksum": {
+      "algo": "sha1",
+      "where": "sidecar",
+      "suffix": ".sha1"
+    },
+    "install": "fabric_installer",
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "проверено 2026-12-16 на 26.4; серверный jar собирает официальный инсталлятор",
+    "docs": "https://fabricmc.net/wiki/player:tutorials:server:windows"
+  },
+  {
+    "id": "velocity",
+    "name": "Velocity",
+    "family": "proxy",
+    "sourceType": "papermc-v3",
+    "source": {
+      "api": "https://fill.papermc.io/v3",
+      "project": "velocity"
+    },
+    "versions": {
+      "url": "https://fill.papermc.io/v3/projects/velocity",
+      "template": "https://fill.papermc.io/v3/projects/velocity/versions/{version}/builds"
+    },
+    "artifact": {
+      "template": "{url}",
+      "asset": "server:default"
+    },
+    "checksum": {
+      "algo": "sha256",
+      "where": "response"
+    },
+    "java": "proxy",
+    "noGui": false,
+    "notes": "проверено 2026-12-16 на 4.4.1; прокси, аргумент nogui не передаётся",
+    "docs": "https://docs.papermc.io/velocity"
+  },
+  {
+    "id": "waterfall",
+    "name": "Waterfall",
+    "family": "proxy",
+    "sourceType": "papermc-v3",
+    "source": {
+      "api": "https://fill.papermc.io/v3",
+      "project": "waterfall"
+    },
+    "versions": {
+      "url": "https://fill.papermc.io/v3/projects/waterfall",
+      "template": "https://fill.papermc.io/v3/projects/waterfall/versions/{version}/builds"
+    },
+    "artifact": {
+      "template": "{url}",
+      "asset": "server:default"
+    },
+    "checksum": {
+      "algo": "sha256",
+      "where": "response"
+    },
+    "java": "proxy",
+    "noGui": false,
+    "notes": "проверено 2026-12-16; прокси для 1.8-1.21, обновлений почти нет",
+    "docs": "https://docs.papermc.io/waterfall"
+  },
+  {
+    "id": "travertine",
+    "name": "Travertine",
+    "family": "proxy",
+    "sourceType": "papermc-v3",
+    "source": {
+      "api": "https://fill.papermc.io/v3",
+      "project": "travertine"
+    },
+    "versions": {
+      "url": "https://fill.papermc.io/v3/projects/travertine",
+      "template": "https://fill.papermc.io/v3/projects/travertine/versions/{version}/builds"
+    },
+    "artifact": {
+      "template": "{url}",
+      "asset": "application"
+    },
+    "checksum": {
+      "algo": "sha256",
+      "where": "response"
+    },
+    "java": "proxy",
+    "noGui": false,
+    "notes": "проверено 2026-12-16; прокси на старых версиях, файл лежит в downloads.application",
+    "docs": "https://github.com/PaperMC/Travertine"
+  },
+  {
+    "id": "spigot",
+    "name": "Spigot",
+    "family": "spigot",
+    "sourceType": "buildtools",
+    "source": {
+      "buildTools": "https://hub.spigotmc.org/jenkins/job/BuildTools/lastSuccessfulBuild/artifact/target/BuildTools.jar"
+    },
+    "versions": {
+      "url": "https://launchermeta.mojang.com/mc/game/version_manifest_v2.json"
+    },
+    "artifact": {
+      "template": "BuildTools/{version}/spigot-{version}.jar"
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "собирается BuildTools, готового jar нет — пока не поддерживается",
+    "docs": "https://www.spigotmc.org/wiki/buildtools/"
+  },
+  {
+    "id": "craftbukkit",
+    "name": "CraftBukkit",
+    "family": "spigot",
+    "sourceType": "buildtools",
+    "source": {
+      "buildTools": "https://hub.spigotmc.org/jenkins/job/BuildTools/lastSuccessfulBuild/artifact/target/BuildTools.jar"
+    },
+    "versions": {
+      "url": "https://launchermeta.mojang.com/mc/game/version_manifest_v2.json"
+    },
+    "artifact": {
+      "template": "BuildTools/{version}/craftbukkit-{version}.jar"
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "собирается BuildTools, готового jar нет — пока не поддерживается",
+    "docs": "https://www.spigotmc.org/wiki/buildtools/"
+  }
+]

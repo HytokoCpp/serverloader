@@ -2,7 +2,6 @@ package io.serverloader.run;
 
 import io.serverloader.cli.ServerLoaderException;
 import io.serverloader.javaenv.JavaRuntime;
-import io.serverloader.meta.CoreId;
 import io.serverloader.server.Profile;
 import io.serverloader.server.RunningInfo;
 import io.serverloader.server.ServerLayout;
@@ -31,15 +30,17 @@ public final class ServerRunner {
     private final Profile profile;
     private final String profileName;
     private final boolean detached;
+    private final boolean addNoGui;
 
     public ServerRunner(JavaRuntime runtime, ServerLayout layout, ServerManifest manifest,
-                        String profileName, Profile profile, boolean detached) {
+                        String profileName, Profile profile, boolean detached, boolean addNoGui) {
         this.runtime = runtime;
         this.layout = layout;
         this.manifest = manifest;
         this.profileName = profileName;
         this.profile = profile;
         this.detached = detached;
+        this.addNoGui = addNoGui;
     }
 
     /** Полная командная строка запуска; вынесена для тестов и для печати «что запускаем». */
@@ -59,10 +60,10 @@ public final class ServerRunner {
     }
 
     private boolean needsNoGui() {
-        if (profile.serverArgs().stream().anyMatch(arg -> arg.equalsIgnoreCase("nogui"))) {
+        if (!addNoGui) {
             return false;
         }
-        return !CoreId.VELOCITY.id().equalsIgnoreCase(manifest.core() == null ? "" : manifest.core().id());
+        return profile.serverArgs().stream().noneMatch(arg -> arg.equalsIgnoreCase("nogui"));
     }
 
     public int run() {

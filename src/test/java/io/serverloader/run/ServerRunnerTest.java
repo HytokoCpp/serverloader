@@ -36,7 +36,7 @@ class ServerRunnerTest {
         Profile profile = new Profile("auto", new Memory(1024, 2048),
                 List.of("-XX:+UseG1GC"), List.of("-Dfoo=bar"), null, false, 10);
         ServerRunner runner = new ServerRunner(fakeJava(dir), ServerLayout.of(dir),
-                manifest("paper"), "default", profile, false);
+                manifest("paper"), "default", profile, false, true);
 
         List<String> command = runner.command();
 
@@ -46,9 +46,9 @@ class ServerRunnerTest {
     }
 
     @Test
-    void velocityDoesNotGetNoGuiArgument(@TempDir Path dir) throws IOException {
+    void proxyCoreDoesNotGetNoGuiArgument(@TempDir Path dir) throws IOException {
         ServerRunner runner = new ServerRunner(fakeJava(dir), ServerLayout.of(dir),
-                manifest("velocity"), "default", Profile.ofMemory(Memory.DEFAULT), false);
+                manifest("velocity"), "default", Profile.ofMemory(Memory.DEFAULT), false, false);
 
         List<String> command = runner.command();
 
@@ -61,7 +61,7 @@ class ServerRunnerTest {
     void explicitNoguiInArgsIsNotDuplicated(@TempDir Path dir) throws IOException {
         Profile profile = Profile.ofMemory(Memory.DEFAULT).withServerArgs(List.of("nogui", "--forceUpgrade"));
         ServerRunner runner = new ServerRunner(fakeJava(dir), ServerLayout.of(dir),
-                manifest("paper"), "default", profile, false);
+                manifest("paper"), "default", profile, false, true);
 
         List<String> command = runner.command();
 
@@ -75,7 +75,7 @@ class ServerRunnerTest {
                 "fabric-server-launch.jar", "sha1", "b".repeat(40),
                 Profile.ofMemory(Memory.DEFAULT));
         ServerRunner runner = new ServerRunner(fakeJava(dir), ServerLayout.of(dir), manifest,
-                "default", Profile.ofMemory(Memory.DEFAULT), false);
+                "default", Profile.ofMemory(Memory.DEFAULT), false, true);
 
         assertTrue(runner.command().stream().anyMatch(arg -> arg.endsWith("fabric-server-launch.jar")));
     }

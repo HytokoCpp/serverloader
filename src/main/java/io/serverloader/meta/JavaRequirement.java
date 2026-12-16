@@ -33,6 +33,11 @@ public final class JavaRequirement {
         return 8;
     }
 
+    /** Прокси (Velocity, Waterfall, Travertine) не привязаны к версии игры так же, как сервера. */
+    public static int forProxy(String version) {
+        return forVelocity(version);
+    }
+
     public static int forVelocity(String version) {
         if (version != null && Versions.isAtLeast(version, "4.0")) {
             return 21;

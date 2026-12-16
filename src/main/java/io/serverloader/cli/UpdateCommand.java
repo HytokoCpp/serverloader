@@ -1,6 +1,5 @@
 package io.serverloader.cli;
 
-import io.serverloader.meta.CoreId;
 import io.serverloader.meta.CoreProvider;
 import io.serverloader.server.ServerInstaller;
 import io.serverloader.server.ServerManifest;
@@ -36,7 +35,7 @@ public final class UpdateCommand extends BaseCommand implements Callable<Integer
             Console.info("файл: " + entry.layout().jarFile(result.manifest().jarFile()));
         }
 
-        CoreProvider provider = services().providers().get(CoreId.require(manifest.core().id()));
+        CoreProvider provider = services().providers().get(manifest.core().id());
         String newer = installer.newerVersionHint(provider, result.manifest());
         if (newer != null) {
             Console.line("");

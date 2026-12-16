@@ -5,8 +5,14 @@
 Console tool for Minecraft servers. It creates a server directory, downloads the server core,
 installs the JDK that core needs and runs the server with it.
 
-Supported cores: vanilla, paper, purpur, fabric, velocity.
-Everything else (forge, neoforge, quilt, bungeecord, plugin management, RCON, backups) is not there yet.
+Supported cores: vanilla, paper, folia, purpur, leaf, gale, pufferfish, fabric, velocity, waterfall,
+travertine. Spigot and CraftBukkit are listed but require a local BuildTools build, which is not
+implemented yet. Everything else (forge, neoforge, quilt, bungeecord, plugin management, RCON,
+backups) is not there either.
+
+The core registry is data: each core is one entry in
+[`src/main/resources/cores.json`](src/main/resources/cores.json), see [docs/cores.md](docs/cores.md).
+Switching to a different fork of the same family is a catalog entry, not a code change.
 
 Early stage. Commands and the `server.json` layout can still change. Console messages are printed in
 Russian; the code and documentation are in English.
@@ -81,6 +87,7 @@ serverloader profiles add survival prod --memory 4G --java 25
 serverloader run survival --profile prod
 serverloader eula accept survival             # if create was called without --accept-eula
 serverloader java install 21
+serverloader cores list                        # catalog: id, family, status, source
 serverloader cores versions paper
 serverloader doctor                           # java, permissions, disk, ports, missing jars
 ```
@@ -109,12 +116,16 @@ Java for a run is chosen in this order: `--java`, the requirement of the core, `
 - Paper and Velocity: PaperMC v3 API (`fill.papermc.io`), sha256 check. The old v2 API is shut down
   and answers `410`, so it is not used.
 - Purpur: `api.purpurmc.org/v2`, md5 check.
+- Leaf, Gale: GitHub releases, the file is picked by regex from the release assets.
+- Pufferfish: Jenkins job per game line (`ci.pufferfish.host`), the build artifact is the jar.
 - Fabric: version metadata from `meta.fabricmc.net`, server jar is produced by the official Fabric
   installer in the server directory (`fabric-server-launch.jar`).
+- Folia, Waterfall, Travertine: same PaperMC v3 API as Paper and Velocity.
 - JDKs: Adoptium Temurin, sha256 check, unpacked into `javas/<major>`.
 
-Downloads go to `cache/`, are checked against their checksum and only then atomically replace the
-jar in the server directory.
+Downloads go to `cache/`, are checked against their checksum when the source publishes one and only
+then atomically replace the jar in the server directory. Sources without published checksums
+(Leaf, Gale, Pufferfish) print a warning and are stored unverified.
 
 ## License
 

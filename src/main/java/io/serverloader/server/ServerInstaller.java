@@ -5,7 +5,7 @@ import io.serverloader.home.ServerLoaderHome;
 import io.serverloader.javaenv.JavaResolver;
 import io.serverloader.javaenv.JavaRuntime;
 import io.serverloader.meta.CoreArtifact;
-import io.serverloader.meta.CoreId;
+import io.serverloader.meta.CoreDefinition;
 import io.serverloader.meta.CoreProvider;
 import io.serverloader.meta.CoreProviders;
 import io.serverloader.meta.InstallKind;
@@ -40,7 +40,7 @@ public final class ServerInstaller {
 
     public record CreateRequest(
             String name,
-            CoreId core,
+            String core,
             String version,
             String build,
             Path dir,
@@ -61,9 +61,10 @@ public final class ServerInstaller {
                     + "; другой сервер: create с другим именем или --dir");
         }
         CoreProvider provider = providers.get(request.core());
+        CoreDefinition definition = provider.definition();
         String version = resolveVersion(provider, request.version());
         CoreArtifact artifact = provider.resolve(version, request.build());
-        System.out.println("Ядро: " + request.core().displayName() + " " + artifact.version()
+        System.out.println("Ядро: " + definition.name() + " " + artifact.version()
                 + (artifact.build() == null ? "" : " build " + artifact.build())
                 + ", нужна Java " + artifact.javaMajor());
 
@@ -81,12 +82,12 @@ public final class ServerInstaller {
 
         ServerManifest manifest = ServerManifest.create(
                 request.name(),
-                request.core().id(),
+                provider.id(),
                 artifact.version(),
                 artifact.build(),
                 jarFileName(artifact),
-                artifact.checksum().algorithm().id(),
-                artifact.checksum().value(),
+                artifact.checksum() == null ? "none" : artifact.checksum().algorithm().id(),
+                artifact.checksum() == null ? "" : artifact.checksum().value(),
                 Profile.ofMemory(request.memory()).withJava(request.java()));
         manifest.write(layout.manifestFile());
         return new Result(manifest, layout, artifact, true);
@@ -97,15 +98,17 @@ public final class ServerInstaller {
             throw new ServerLoaderException("Сервер " + layout.name() + " запущен — остановите его перед update"
                     + " (serverloader stop " + layout.name() + ")");
         }
-        CoreId coreId = CoreId.require(manifest.core().id());
-        CoreProvider provider = providers.get(coreId);
+        CoreProvider provider = providers.get(manifest.core().id());
+        CoreDefinition definition = provider.definition();
         CoreArtifact artifact = provider.resolve(manifest.core().version(), build);
 
         boolean sameBuild = artifact.build() == null
                 ? manifest.core().build() == null
                 : artifact.build().equals(manifest.core().build());
-        boolean sameChecksum = manifest.jar() != null
-                && artifact.checksum().value().equalsIgnoreCase(manifest.jar().checksum());
+        boolean sameChecksum = manifest.jar() != null && (
+                artifact.checksum() == null
+                        ? manifest.jar().checksum() == null || manifest.jar().checksum().isBlank()
+                        : artifact.checksum().value().equalsIgnoreCase(manifest.jar().checksum()));
         Path jarPath = layout.jarFile(jarFileName(artifact));
         if (sameBuild && sameChecksum && Files.isRegularFile(jarPath)) {
             return new Result(manifest, layout, artifact, false);
@@ -113,9 +116,10 @@ public final class ServerInstaller {
 
         install(layout, artifact, manifest.profile(null).java());
         ServerManifest updated = manifest
-                .withCore(new ServerManifest.Core(coreId.id(), artifact.version(), artifact.build()))
+                .withCore(new ServerManifest.Core(provider.id(), artifact.version(), artifact.build()))
                 .withJar(new ServerManifest.Jar(jarFileName(artifact),
-                        artifact.checksum().algorithm().id(), artifact.checksum().value()));
+                        artifact.checksum() == null ? "none" : artifact.checksum().algorithm().id(),
+                        artifact.checksum() == null ? "" : artifact.checksum().value()));
         updated.write(layout.manifestFile());
         return new Result(updated, layout, artifact, true);
     }
@@ -183,8 +187,8 @@ public final class ServerInstaller {
         String version = requested.trim();
         boolean known = provider.listVersions().stream().anyMatch(candidate -> candidate.equalsIgnoreCase(version));
         if (!known) {
-            throw new ServerLoaderException("У ядра " + provider.id().displayName() + " нет версии '" + version
-                    + "'. Посмотреть доступные: serverloader cores versions " + provider.id().id());
+            throw new ServerLoaderException("У ядра " + provider.definition().name() + " нет версии '" + version
+                    + "'. Посмотреть доступные: serverloader cores versions " + provider.id());
         }
         return version;
     }

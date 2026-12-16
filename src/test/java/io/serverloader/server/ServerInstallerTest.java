@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.serverloader.cli.ServerLoaderException;
 import io.serverloader.meta.CoreArtifact;
-import io.serverloader.meta.CoreId;
+import io.serverloader.meta.CoreDefinition;
 import io.serverloader.meta.CoreProvider;
 import io.serverloader.meta.InstallKind;
 import io.serverloader.util.Checksum;
@@ -25,8 +25,14 @@ class ServerInstallerTest {
         }
 
         @Override
-        public CoreId id() {
-            return CoreId.PAPER;
+        public CoreDefinition definition() {
+            return CoreDefinition.parse(com.google.gson.JsonParser.parseString("""
+                    {"id":"paper","name":"Paper","family":"paper","sourceType":"papermc-v3",
+                     "source":{"project":"paper"},
+                     "versions":{"url":"https://fill.papermc.io/v3/projects/paper"},
+                     "artifact":{"template":"{url}"},
+                     "checksum":{"algo":"sha256","where":"response"},"java":"minecraft"}
+                    """).getAsJsonObject());
         }
 
         @Override

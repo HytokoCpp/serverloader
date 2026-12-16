@@ -1,8 +1,6 @@
 package io.serverloader.cli;
 
 import io.serverloader.javaenv.JavaResolver;
-import io.serverloader.meta.CoreId;
-import io.serverloader.meta.JavaRequirement;
 import io.serverloader.run.ServerRunner;
 import io.serverloader.server.Eula;
 import io.serverloader.server.Profile;
@@ -52,7 +50,7 @@ public final class RunCommand extends BaseCommand implements Callable<Integer> {
                     + " — сервер использует значение из server.properties");
         }
 
-        int required = requiredJava(manifest);
+        int required = services().requiredJava(manifest);
         JavaResolver.Choice choice = services().javaResolver()
                 .resolve(java != null ? java : profile.java(), required);
         Console.line("Сервер: " + name + " (" + manifest.core().id() + " " + manifest.core().version()
@@ -61,7 +59,7 @@ public final class RunCommand extends BaseCommand implements Callable<Integer> {
         Console.line("");
 
         ServerRunner runner = new ServerRunner(choice.runtime(), entry.layout(), manifest,
-                effectiveProfile, profile, false);
+                effectiveProfile, profile, false, services().addNoGui(manifest));
         int exitCode = runner.run();
         if (exitCode != 0) {
             Console.warn("Сервер завершился с кодом " + exitCode);
@@ -69,12 +67,4 @@ public final class RunCommand extends BaseCommand implements Callable<Integer> {
         return exitCode;
     }
 
-    static int requiredJava(ServerManifest manifest) {
-        String coreId = manifest.core() == null ? "" : manifest.core().id();
-        String version = manifest.core() == null ? null : manifest.core().version();
-        if (CoreId.VELOCITY.id().equalsIgnoreCase(coreId)) {
-            return JavaRequirement.forVelocity(version);
-        }
-        return JavaRequirement.forMinecraft(version);
-    }
 }

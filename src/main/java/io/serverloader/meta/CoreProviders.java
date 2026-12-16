@@ -1,48 +1,71 @@
 package io.serverloader.meta;
 
-import io.serverloader.meta.fabric.FabricProvider;
-import io.serverloader.meta.mojang.MojangProvider;
-import io.serverloader.meta.paper.PaperProvider;
-import io.serverloader.meta.purpur.PurpurProvider;
+import io.serverloader.meta.source.BuildToolsSource;
+import io.serverloader.meta.source.FabricSource;
+import io.serverloader.meta.source.GithubReleasesSource;
+import io.serverloader.meta.source.JenkinsSource;
+import io.serverloader.meta.source.MojangSource;
+import io.serverloader.meta.source.PaperMcV3Source;
+import io.serverloader.meta.source.PurpurSource;
+import io.serverloader.meta.source.StaticUrlSource;
 import io.serverloader.net.Http;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
-/** Собирает провайдера по идентификатору ядра; единственное место, где известно, откуда что берётся. */
+/**
+ * Собирает провайдеров по каталогу: тип источника берётся из записи, поэтому новое ядро
+ * того же типа не требует кода. Единственное место, где известно соответствие
+ * «sourceType → класс».
+ */
 public final class CoreProviders {
 
-    private final Map<CoreId, CoreProvider> providers;
+    private final CoreCatalog catalog;
+    private final Map<String, CoreProvider> providers = new LinkedHashMap<>();
 
     public CoreProviders(Http http) {
-        this.providers = Map.of(
-                CoreId.VANILLA, new MojangProvider(http),
-                CoreId.PAPER, PaperProvider.paper(http),
-                CoreId.PURPUR, new PurpurProvider(http),
-                CoreId.FABRIC, new FabricProvider(http),
-                CoreId.VELOCITY, PaperProvider.velocity(http));
+        this(http, CoreCatalog.loadDefault());
     }
 
-    public CoreProvider get(CoreId id) {
-        CoreProvider provider = providers.get(id);
+    public CoreProviders(Http http, CoreCatalog catalog) {
+        this.catalog = catalog;
+        for (CoreDefinition definition : catalog.all()) {
+            providers.put(definition.id(), create(definition, http));
+        }
+    }
+
+    public static CoreProvider create(CoreDefinition definition, Http http) {
+        return switch (definition.sourceType()) {
+            case MOJANG -> new MojangSource(definition, http);
+            case PAPERMC_V3 -> new PaperMcV3Source(definition, http);
+            case PURPUR -> new PurpurSource(definition, http);
+            case FABRIC -> new FabricSource(definition, http);
+            case GITHUB_RELEASES -> new GithubReleasesSource(definition, http);
+            case JENKINS -> new JenkinsSource(definition, http);
+            case STATIC_URL -> new StaticUrlSource(definition, http);
+            case BUILD_TOOLS -> new BuildToolsSource(definition, http);
+        };
+    }
+
+    public CoreProvider get(String id) {
+        String key = id == null ? "" : id.trim().toLowerCase(java.util.Locale.ROOT);
+        CoreProvider provider = providers.get(key);
         if (provider == null) {
-            throw new IllegalStateException("Нет провайдера для ядра " + id.id());
+            throw new io.serverloader.cli.ServerLoaderException("Ядро '" + id
+                    + "' не поддерживается. Доступны: " + String.join(", ", providers.keySet()));
         }
         return provider;
     }
 
-    public CoreProvider get(String id) {
-        return get(CoreId.require(id));
+    public CoreCatalog catalog() {
+        return catalog;
     }
 
-    public Map<CoreId, CoreProvider> all() {
-        return providers.entrySet().stream()
-                .sorted(Map.Entry.comparingByKey())
-                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue,
-                        (left, right) -> left, java.util.LinkedHashMap::new));
+    public CoreDefinition definition(String id) {
+        return catalog.require(id);
     }
 
-    public static Function<CoreId, CoreProvider> fixed(CoreProviders providers) {
-        return providers::get;
+    public List<String> ids() {
+        return List.copyOf(providers.keySet());
     }
 }

@@ -35,21 +35,30 @@ A server can live in an arbitrary directory (`create --dir`).
 - A missing JDK is not a hard failure: the message names the version and suggests `java install <major>`.
 - Commands: `java list`, `java install [major]`, `java default <major|auto>`, `java path <major>`.
 
-## 4. Cores (exactly five)
+## 4. Cores
 
-| id | Source | Checksum | Notes |
-| --- | --- | --- | --- |
-| vanilla | Mojang `version_manifest_v2` → version JSON | sha1 | no builds |
-| paper | `fill.papermc.io/v3/projects/paper` | sha256 | v2 API is retired (410) |
-| purpur | `api.purpurmc.org/v2/purpur` | md5 | md5 is published per build |
-| fabric | `meta.fabricmc.net` + Fabric installer from Maven | sha1 | installed by the installer, `build` is the loader version |
-| velocity | `fill.papermc.io/v3/projects/velocity` | sha256 | proxy, no `nogui` |
+The registry is data: `src/main/resources/cores.json`, one entry per core with `id`, `name`,
+`family`, `sourceType`, `source`, `versions`, `artifact`, `checksum`, `java`, `noGui`, `notes`,
+`docs`. Providers are chosen by `sourceType`, so a core of an existing type needs no code.
+How to add one: `docs/cores.md`.
+
+| sourceType | Cores | Checksum |
+| --- | --- | --- |
+| `mojang` | vanilla | sha1 from the version JSON |
+| `papermc-v3` | paper, folia, velocity, waterfall, travertine | sha256 from the API |
+| `purpur` | purpur | md5 per build |
+| `fabric` | fabric (installed by the official Fabric installer) | sha1 sidecar |
+| `github-releases` | leaf, gale | none published |
+| `jenkins` | pufferfish | none published |
+| `static-url` | — (supported, no live core yet) | optional sidecar |
+| `buildtools` | spigot, craftbukkit | not downloadable, reported as "requires a build" |
 
 Abstraction: `CoreProvider.listVersions()`, `.listBuilds(version)`, `.resolve(version, build)` →
 `CoreArtifact{url, checksum(algo+value), javaMajor, build, kind}`. Every download goes to `cache/`,
-is verified against its checksum and only then atomically replaces the server jar.
+is verified against its checksum when the source publishes one and only then atomically replaces the
+server jar.
 
-Out of milestone 1: forge, neoforge, quilt, spigot/BuildTools, folia, bungeecord, waterfall.
+Out of milestone 1: forge, neoforge, quilt, bungeecord, a real BuildTools build for spigot.
 
 ## 5. Manifest and profiles
 
