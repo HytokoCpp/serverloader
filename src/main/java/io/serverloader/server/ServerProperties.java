@@ -1,9 +1,15 @@
 package io.serverloader.server;
 
 import io.serverloader.cli.ServerLoaderException;
+import io.serverloader.util.AtomicFiles;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * server.properties с разумными значениями по умолчанию. Файл создаётся только если его нет:
@@ -61,6 +67,74 @@ public final class ServerProperties {
             return fallback;
         }
         return fallback;
+    }
+
+    /** Значение ключа или null; комментарии и порядок строк не важны. */
+    public static String value(Path file, String key) {
+        if (!Files.isRegularFile(file)) {
+            return null;
+        }
+        try {
+            for (String line : Files.readAllLines(file)) {
+                String trimmed = line.trim();
+                if (trimmed.startsWith("#") || trimmed.isEmpty()) {
+                    continue;
+                }
+                int equals = trimmed.indexOf('=');
+                if (equals > 0 && trimmed.substring(0, equals).trim().equals(key)) {
+                    return trimmed.substring(equals + 1).trim();
+                }
+            }
+        } catch (IOException e) {
+            return null;
+        }
+        return null;
+    }
+
+    /**
+     * Меняет только перечисленные ключи, сохраняя комментарии, порядок и остальные записи.
+     * Новые ключи добавляются в конце файла.
+     */
+    public static void update(ServerLayout layout, Map<String, String> values) {
+        Path file = layout.propertiesFile();
+        List<String> lines = new ArrayList<>();
+        if (Files.isRegularFile(file)) {
+            try {
+                lines.addAll(Files.readAllLines(file));
+            } catch (IOException e) {
+                throw new ServerLoaderException("Не удалось прочитать " + file + ": " + e.getMessage(), e);
+            }
+        }
+        Set<String> missing = new LinkedHashSet<>(values.keySet());
+        List<String> result = new ArrayList<>();
+        for (String line : lines) {
+            String trimmed = line.trim();
+            if (trimmed.startsWith("#") || trimmed.isEmpty()) {
+                result.add(line);
+                continue;
+            }
+            int equals = trimmed.indexOf('=');
+            if (equals <= 0) {
+                result.add(line);
+                continue;
+            }
+            String key = trimmed.substring(0, equals).trim();
+            if (values.containsKey(key)) {
+                result.add(key + "=" + values.get(key));
+                missing.remove(key);
+            } else {
+                result.add(line);
+            }
+        }
+        for (String key : missing) {
+            result.add(key + "=" + values.get(key));
+        }
+        try {
+            AtomicFiles.writeString(file, String.join(System.lineSeparator(), result)
+                    + System.lineSeparator());
+        } catch (IOException e) {
+            throw new ServerLoaderException("Не удалось записать " + file + ": " + e.getMessage(), e);
+        }
     }
 
     public static void createIfMissing(ServerLayout layout, int port, String motd) {

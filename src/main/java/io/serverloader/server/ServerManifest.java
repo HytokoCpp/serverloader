@@ -30,6 +30,7 @@ public record ServerManifest(
         String defaultProfile,
         Map<String, Profile> profiles,
         List<Content> content,
+        Rcon rcon,
         String status) {
 
     public static final int CURRENT_SCHEMA = 1;
@@ -46,6 +47,10 @@ public record ServerManifest(
     }
 
     public record Jar(String file, String algo, String checksum) {
+    }
+
+    /** Пароль/порт RCON, чтобы status и cmd не зависели от ручного чтения свойств. */
+    public record Rcon(String password, Integer port, Boolean enabled) {
     }
 
     /** Установленный Modrinth-контент; файлы руками в этом списке не появляются. */
@@ -82,7 +87,7 @@ public record ServerManifest(
         return new ServerManifest(CURRENT_SCHEMA, MANAGED_BY, name,
                 new Core(coreId, version, build),
                 new Jar(jarFile, "none", ""),
-                now, now, Profile.DEFAULT_NAME, profiles, List.of(), STATUS_ADOPTED);
+                now, now, Profile.DEFAULT_NAME, profiles, List.of(), null, STATUS_ADOPTED);
     }
 
     public static ServerManifest create(String name, String coreId, String version, String build,
@@ -93,7 +98,7 @@ public record ServerManifest(
         return new ServerManifest(CURRENT_SCHEMA, MANAGED_BY, name,
                 new Core(coreId, version, build),
                 new Jar(jarFile, algo, checksum),
-                now, now, Profile.DEFAULT_NAME, profiles, List.of(), STATUS_MANAGED);
+                now, now, Profile.DEFAULT_NAME, profiles, List.of(), null, STATUS_MANAGED);
     }
 
     public static ServerManifest read(Path file) {
@@ -110,19 +115,19 @@ public record ServerManifest(
 
     public ServerManifest withCore(Core newCore) {
         return new ServerManifest(schema, managedBy, name, newCore, jar, created, Instant.now(),
-                defaultProfile, profiles, content, status);
+                defaultProfile, profiles, content, rcon, status);
     }
 
     public ServerManifest withJar(Jar newJar) {
         return new ServerManifest(schema, managedBy, name, core, newJar, created, Instant.now(),
-                defaultProfile, profiles, content, status);
+                defaultProfile, profiles, content, rcon, status);
     }
 
     public ServerManifest withProfile(String profileName, Profile profile) {
         Map<String, Profile> updated = new LinkedHashMap<>(profiles);
         updated.put(profileName, profile);
         return new ServerManifest(schema, managedBy, name, core, jar, created, Instant.now(),
-                defaultProfile, updated, content, status);
+                defaultProfile, updated, content, rcon, status);
     }
 
     public ServerManifest withoutProfile(String profileName) {
@@ -133,7 +138,7 @@ public record ServerManifest(
             newDefault = updated.keySet().stream().findFirst().orElse(Profile.DEFAULT_NAME);
         }
         return new ServerManifest(schema, managedBy, name, core, jar, created, Instant.now(),
-                newDefault, updated, content, status);
+                newDefault, updated, content, rcon, status);
     }
 
     public ServerManifest withDefaultProfile(String profileName) {
@@ -141,12 +146,17 @@ public record ServerManifest(
             throw new ServerLoaderException("Профиля '" + profileName + "' нет у сервера " + name);
         }
         return new ServerManifest(schema, managedBy, name, core, jar, created, Instant.now(),
-                profileName, profiles, content, status);
+                profileName, profiles, content, rcon, status);
     }
 
     public ServerManifest withContent(List<Content> updatedContent) {
         return new ServerManifest(schema, managedBy, name, core, jar, created, Instant.now(),
-                defaultProfile, profiles, updatedContent, status);
+                defaultProfile, profiles, updatedContent, rcon, status);
+    }
+
+    public ServerManifest withRcon(Rcon updatedRcon) {
+        return new ServerManifest(schema, managedBy, name, core, jar, created, Instant.now(),
+                defaultProfile, profiles, content, updatedRcon, status);
     }
 
     public Profile profile(String requested) {
@@ -202,6 +212,17 @@ public record ServerManifest(
         JsonArray contentJson = new JsonArray();
         content.forEach(item -> contentJson.add(contentToJson(item)));
         json.add("content", contentJson);
+        if (rcon != null) {
+            JsonObject rconJson = new JsonObject();
+            rconJson.addProperty("password", rcon.password());
+            if (rcon.port() != null) {
+                rconJson.addProperty("port", rcon.port());
+            }
+            if (rcon.enabled() != null) {
+                rconJson.addProperty("enabled", rcon.enabled());
+            }
+            json.add("rcon", rconJson);
+        }
         return json;
     }
 
@@ -240,6 +261,15 @@ public record ServerManifest(
                 }
             }
         }
+        Rcon rcon = null;
+        if (json.has("rcon") && json.get("rcon").isJsonObject()) {
+            JsonObject rconJson = json.getAsJsonObject("rcon");
+            rcon = new Rcon(Json.string(rconJson, "password"),
+                    rconJson.has("port") && !rconJson.get("port").isJsonNull()
+                            ? rconJson.get("port").getAsInt() : null,
+                    rconJson.has("enabled") && !rconJson.get("enabled").isJsonNull()
+                            ? rconJson.get("enabled").getAsBoolean() : null);
+        }
         return new ServerManifest(
                 Json.intValue(json, "schema", CURRENT_SCHEMA),
                 managedBy,
@@ -251,6 +281,7 @@ public record ServerManifest(
                 Json.string(json, "defaultProfile"),
                 profiles,
                 content,
+                rcon,
                 Json.string(json, "status"));
     }
 

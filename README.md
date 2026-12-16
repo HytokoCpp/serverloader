@@ -35,7 +35,7 @@ Russian; the code and documentation are in English.
 build/install/ServerLoader/bin/serverloader --help
 ```
 
-`./gradlew test` runs 189 tests and does not need the network: API responses are checked in under
+`./gradlew test` runs 213 tests and does not need the network: API responses are checked in under
 `src/test/resources/fixtures`. Gradle comes from the wrapper, nothing has to be installed.
 
 ## Install
@@ -103,6 +103,12 @@ serverloader plugins add survival luckperms  # choose the version for the core a
 serverloader plugins list survival             # managed vs manually placed files
 serverloader plugins update survival           # old files under .serverloader-plugin-backup/
 serverloader plugins remove survival luckperms
+serverloader rcon enable survival --stop       # random password, port 25575
+serverloader rcon status survival
+serverloader cmd survival say hello           # one command through RCON
+serverloader players survival                 # online list, parsed from list
+serverloader logs survival --lines 100        # logs/latest.log
+serverloader logs survival --follow           # last 200 lines, then tail -f
 serverloader java install 21
 serverloader cores list                        # catalog: id, status, source
 serverloader cores list --available            # only what can be downloaded right now
@@ -164,6 +170,16 @@ sha512 and writes into `plugins/` or `mods/`. `server.json → content` records 
 files placed by hand are shown as unmanaged. `update` keeps the previous file in the hidden
 `.serverloader-plugin-backup/`. Writes refuse a running server unless `--stop`; `--dry-run` is
 available for add and update. See [docs/plugins.md](docs/plugins.md).
+
+`rcon enable|disable|status` edits `server.properties` (`enable-rcon`, `rcon.port`, `rcon.password`)
+without touching comments or other keys, keeps the password/port in `server.json → rcon`, and
+generates a new random 16-character password on every enable. A running server is refused unless
+`--stop`; the change applies after a restart. `cmd` sends one command through the built-in Source
+RCON client (login/command/response, multipacket responses joined, timeouts and clear errors for a
+stopped server, disabled RCON, a wrong password and a busy port) and `players` parses the answer of
+`list`. `logs [--lines N] [--follow]` reads `logs/latest.log`, with a follower that survives a
+missing, rotated or truncated file. RCON is unencrypted and listens on all interfaces: keep the
+port behind a firewall. See [docs/rcon.md](docs/rcon.md).
 
 Java for a run is chosen in this order: `--java`, the requirement of the core, `defaultJava` from
 `config.json`, the newest JDK in `javas/`, then `java` from `PATH`.

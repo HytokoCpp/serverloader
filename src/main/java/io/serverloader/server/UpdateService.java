@@ -95,7 +95,7 @@ public final class UpdateService {
         }
         if (!allowStop) {
             throw new ServerLoaderException("Сервер " + entry.name() + " запущен — остановите его"
-                    + " перед обновлением (serverloader stop " + entry.name()
+                    + " перед изменением (serverloader stop " + entry.name()
                     + ") или добавьте --stop");
         }
         ProcessControl.StopResult result = ProcessControl.stop(entry.layout());

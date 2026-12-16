@@ -20,6 +20,9 @@ import picocli.CommandLine.Option;
                   serverloader backup create survival
                   serverloader plugins search lithium
                   serverloader plugins add survival luckperms
+                  serverloader rcon enable survival --stop
+                  serverloader cmd survival say hello
+                  serverloader logs survival --lines 50
                   serverloader run survival
                   serverloader list
                   serverloader java install 21
@@ -29,6 +32,10 @@ import picocli.CommandLine.Option;
                 AdoptCommand.class,
                 BackupCommand.class,
                 PluginsCommand.class,
+                RconCommand.class,
+                CmdCommand.class,
+                PlayersCommand.class,
+                LogsCommand.class,
                 RunCommand.class,
                 StopCommand.class,
                 RestartCommand.class,

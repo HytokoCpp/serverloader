@@ -50,4 +50,41 @@ class ServerPropertiesTest {
 
         assertEquals(25599, ServerProperties.port(layout));
     }
+
+    @Test
+    void updateKeepsCommentsOrderAndOtherKeys(@TempDir Path dir) throws IOException {
+        ServerLayout layout = ServerLayout.of(dir);
+        Files.writeString(layout.propertiesFile(), """
+                # комментарий пользователя
+                server-port=25565
+                motd=мой сервер
+                enable-rcon=false
+                """);
+
+        ServerProperties.update(layout, java.util.Map.of(
+                "enable-rcon", "true",
+                "rcon.password", "abc123",
+                "rcon.port", "25575"));
+
+        String content = Files.readString(layout.propertiesFile());
+        assertTrue(content.contains("# комментарий пользователя"));
+        assertTrue(content.indexOf("server-port=25565") < content.indexOf("motd=мой сервер"));
+        assertTrue(content.indexOf("motd=мой сервер") < content.indexOf("enable-rcon=true"));
+        assertTrue(content.contains("enable-rcon=true"));
+        assertTrue(content.contains("rcon.password=abc123"));
+        assertTrue(content.contains("rcon.port=25575"));
+        assertEquals("abc123", ServerProperties.value(layout.propertiesFile(), "rcon.password"));
+        assertEquals("мой сервер", ServerProperties.value(layout.propertiesFile(), "motd"));
+    }
+
+    @Test
+    void updateCreatesFileAndValueReturnsNullForMissingKey(@TempDir Path dir) {
+        ServerLayout layout = ServerLayout.of(dir);
+
+        ServerProperties.update(layout, java.util.Map.of("enable-rcon", "true"));
+
+        assertEquals("true", ServerProperties.value(layout.propertiesFile(), "enable-rcon"));
+        assertEquals(null, ServerProperties.value(layout.propertiesFile(), "nope"));
+        assertEquals(null, ServerProperties.value(dir.resolve("missing.properties"), "nope"));
+    }
 }
