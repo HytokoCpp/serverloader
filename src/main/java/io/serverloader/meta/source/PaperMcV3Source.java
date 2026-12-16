@@ -16,12 +16,14 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
  * Paper, Velocity, Folia, Waterfall, Travertine: один и тот же PaperMC v3 API.
- * Отличаются только project и ключ файла в ответе (server:default или application),
- * поэтому каждое ядро — одна запись каталога, без своего кода.
+ * Отличаются project и ключом файла в ответе (server:default или application), поэтому
+ * каждое ядро — одна запись каталога. По умолчанию берутся только STABLE-сборки:
+ * у свежей версии игры часто есть лишь ALPHA, и подставлять её молча нельзя.
  */
 public final class PaperMcV3Source implements CoreProvider {
 
@@ -53,13 +55,17 @@ public final class PaperMcV3Source implements CoreProvider {
 
     @Override
     public List<String> listBuilds(String version) {
-        return entries(version).stream().map(entry -> Integer.toString(entry.id())).toList();
+        return entries(version, channel(null)).stream().map(entry -> Integer.toString(entry.id())).toList();
     }
 
     @Override
     public CoreArtifact resolve(String version, String build) {
-        Entry chosen = choose(entries(version), build);
-        String assetKey = definition.artifact().asset() == null ? "server:default" : definition.artifact().asset();
+        return resolve(version, build, null);
+    }
+
+    @Override
+    public CoreArtifact resolve(String version, String build, String requestedChannel) {
+        Entry chosen = choose(entries(version, channel(requestedChannel)), build);
         JsonObject download = chosen.download();
         String url = Templates.expand(definition.artifact().template(), Map.of(
                 "url", Json.requiredString(download, "url"),
@@ -75,13 +81,45 @@ public final class PaperMcV3Source implements CoreProvider {
                 InstallKind.JAR);
     }
 
-    private List<Entry> entries(String version) {
+    /** «latest» — первая версия, у которой есть сборка нужного канала. */
+    @Override
+    public String latestVersion() {
+        String requested = channel(null);
+        int checked = 0;
+        for (String version : listVersions()) {
+            if (checked++ >= 12) {
+                break;
+            }
+            try {
+                entries(version, requested);
+                return version;
+            } catch (RuntimeException ignored) {
+                // у этой версии нет сборок канала — берём следующую
+            }
+        }
+        return CoreProvider.super.latestVersion();
+    }
+
+    private String channel(String requested) {
+        if (requested != null && !requested.isBlank()) {
+            return requested.trim().toUpperCase(Locale.ROOT);
+        }
+        String fromCatalog = definition.versions().channel();
+        return fromCatalog == null || fromCatalog.isBlank()
+                ? "STABLE" : fromCatalog.toUpperCase(Locale.ROOT);
+    }
+
+    private List<Entry> entries(String version, String channel) {
         Map<String, String> variables = new HashMap<>(definition.source());
         variables.put("version", version);
         String template = definition.versions().template() != null
                 ? definition.versions().template()
                 : definition.versions().url() + "/versions/{version}/builds";
-        JsonElement root = Json.parseAny(http.getString(Templates.expand(template, variables)));
+        String url = Templates.expand(template, variables);
+        if (channel != null && !channel.isBlank() && !"ANY".equalsIgnoreCase(channel)) {
+            url = url + (url.contains("?") ? "&" : "?") + "channel=" + channel;
+        }
+        JsonElement root = Json.parseAny(http.getString(url));
         if (!root.isJsonArray()) {
             throw new ServerLoaderException(definition.name() + ": API вернуло не список билдов");
         }
@@ -93,13 +131,13 @@ public final class PaperMcV3Source implements CoreProvider {
             if (downloads == null || !downloads.has(assetKey)) {
                 continue;
             }
-            entries.add(new Entry(Json.intValue(build, "id", -1),
-                    Json.string(build, "channel"),
+            entries.add(new Entry(Json.intValue(build, "id", -1), Json.string(build, "channel"),
                     downloads.getAsJsonObject(assetKey)));
         }
         if (entries.isEmpty()) {
             throw new ServerLoaderException("У " + definition.name() + " " + version
-                    + " нет билдов с файлом '" + assetKey + "'");
+                    + " нет билдов с файлом '" + assetKey + "' в канале " + channel
+                    + "\nДругой канал: serverloader create ... --channel alpha");
         }
         entries.sort(Comparator.comparingInt(Entry::id).reversed());
         return entries;

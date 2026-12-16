@@ -53,6 +53,11 @@ public final class JenkinsSource implements CoreProvider {
 
     @Override
     public List<String> listVersions() {
+        if (definition.versions().buildsMode()) {
+            return successfulBuilds(definition.source().get("job")).stream()
+                    .map(build -> Integer.toString(build.number()))
+                    .toList();
+        }
         Map<String, String> jobs = definition.versions().jobs();
         if (jobs.isEmpty()) {
             throw new ServerLoaderException("В каталоге у " + definition.id()
@@ -62,22 +67,34 @@ public final class JenkinsSource implements CoreProvider {
     }
 
     @Override
+    public String latestVersion() {
+        return listVersions().stream().findFirst()
+                .orElseThrow(() -> new ServerLoaderException("У " + definition.name() + " нет успешных сборок"));
+    }
+
+    @Override
     public List<String> listBuilds(String version) {
+        if (definition.versions().buildsMode()) {
+            return List.of(version);
+        }
         return successfulBuilds(version).stream().map(build -> Integer.toString(build.number())).toList();
     }
 
     @Override
     public CoreArtifact resolve(String version, String build) {
-        List<Build> builds = successfulBuilds(version);
+        String requestedBuild = definition.versions().buildsMode()
+                ? (build == null || build.isBlank() ? version : build)
+                : build;
+        List<Build> builds = successfulBuilds(jobFor(version));
         if (builds.isEmpty()) {
             throw new ServerLoaderException("У " + definition.name() + " " + version
                     + " нет успешных сборок с файлом ядра");
         }
-        Build chosen = build == null || build.isBlank()
+        Build chosen = requestedBuild == null || requestedBuild.isBlank()
                 ? builds.getFirst()
-                : builds.stream().filter(candidate -> candidate.number() == Integer.parseInt(build.trim()))
+                : builds.stream().filter(candidate -> Integer.toString(candidate.number()).equals(requestedBuild.trim()))
                         .findFirst()
-                        .orElseThrow(() -> new ServerLoaderException("Сборки " + build + " нет. Последняя: "
+                        .orElseThrow(() -> new ServerLoaderException("Сборки " + requestedBuild + " нет. Последняя: "
                                 + builds.getFirst().number()));
         Artifact artifact = chooseArtifact(chosen);
         Map<String, String> variables = new HashMap<>(definition.source());
@@ -103,8 +120,8 @@ public final class JenkinsSource implements CoreProvider {
                 .orElseThrow(() -> new ServerLoaderException("Артефакт " + name + " пропал из ответа Jenkins"));
     }
 
-    private List<Build> successfulBuilds(String version) {
-        String url = base() + "/job/" + jobFor(version) + TREE;
+    private List<Build> successfulBuilds(String job) {
+        String url = base() + "/job/" + job + TREE;
         return parseBuilds(http.getString(url), definition.artifact().assetRegex(), definition.id());
     }
 
@@ -142,6 +159,13 @@ public final class JenkinsSource implements CoreProvider {
     }
 
     private String jobFor(String version) {
+        if (definition.versions().buildsMode()) {
+            String single = definition.source().get("job");
+            if (single == null || single.isBlank()) {
+                throw new ServerLoaderException("В каталоге у " + definition.id() + " нет source.job");
+            }
+            return single;
+        }
         String job = definition.versions().jobs().get(version);
         if (job == null) {
             Map<String, String> sorted = new LinkedHashMap<>(definition.versions().jobs());

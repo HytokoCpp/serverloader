@@ -14,7 +14,8 @@ public record Checksum(Algorithm algorithm, String value) {
     public enum Algorithm {
         MD5("md5"),
         SHA1("sha1"),
-        SHA256("sha256");
+        SHA256("sha256"),
+        SHA512("sha512");
 
         private final String id;
 
@@ -64,6 +65,7 @@ public record Checksum(Algorithm algorithm, String value) {
             case MD5 -> Hashing.md5(file);
             case SHA1 -> Hashing.sha1(file);
             case SHA256 -> Hashing.sha256(file);
+            case SHA512 -> Hashing.sha512(file);
         };
     }
 

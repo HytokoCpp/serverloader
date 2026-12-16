@@ -1,0 +1,53 @@
+[
+  {
+    "id": "KWHgIuP1",
+    "version_number": "26.1-25",
+    "game_versions": [
+      "26.1.2"
+    ],
+    "files": [
+      {
+        "filename": "Cardboard-26.1.2.jar",
+        "url": "https://cdn.modrinth.com/data/MLYQ9VGP/versions/KWHgIuP1/Cardboard-26.1.2.jar",
+        "hashes": {
+          "sha512": "e54363c2966fccb81ca9180e3a44606e1a0bd7bd4b0765c30b0aca16573ff846f089343e8ea800628a59e31b53da7c0f6389182959da77d1ff8e055d165542bc",
+          "sha1": "1c5156bf4e464fa8073e36cf8b36444d9d5bcae6"
+        }
+      }
+    ]
+  },
+  {
+    "id": "beTXPVuf",
+    "version_number": "26.1-24",
+    "game_versions": [
+      "26.1.2"
+    ],
+    "files": [
+      {
+        "filename": "Cardboard-26.1.2.jar",
+        "url": "https://cdn.modrinth.com/data/MLYQ9VGP/versions/beTXPVuf/Cardboard-26.1.2.jar",
+        "hashes": {
+          "sha512": "0fa0b27cd7b43ee81ce521d346c649f420f6008aa1f2528b11b2630011f66800285250e7daa7c718d7b725f0e2d900b3c02b711a178a66a2f0f5f1a9c5fa65b8",
+          "sha1": "f9d2173bee5e4d591cb5bb2cae1db473464c2cd4"
+        }
+      }
+    ]
+  },
+  {
+    "id": "dY6G8IdK",
+    "version_number": "26.1-23",
+    "game_versions": [
+      "26.1.2"
+    ],
+    "files": [
+      {
+        "filename": "Cardboard-26.1.2.jar",
+        "url": "https://cdn.modrinth.com/data/MLYQ9VGP/versions/dY6G8IdK/Cardboard-26.1.2.jar",
+        "hashes": {
+          "sha512": "8cf1e098466c9d55dd7e98f66a1c43b5c8d2a0f5c87d614a4b11a06ac61198ab087d654300a63a92a6b6994505816bfcefa8f62b0f14a759ad3641c7b8aa2577",
+          "sha1": "e08de7beea29f3a470beb901f1e72cdf861b5544"
+        }
+      }
+    ]
+  }
+]

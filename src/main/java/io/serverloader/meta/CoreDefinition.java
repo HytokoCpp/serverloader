@@ -25,6 +25,7 @@ public record CoreDefinition(
         String name,
         String family,
         SourceType sourceType,
+        Status status,
         Map<String, String> source,
         VersionsSpec versions,
         ArtifactSpec artifact,
@@ -34,6 +35,36 @@ public record CoreDefinition(
         InstallKind install,
         String notes,
         String docs) {
+
+    /** Состояние ядра по данным аудита: живое, заброшенное, мёртвое или требующее сборки. */
+    public enum Status {
+        ALIVE("доступно"),
+        STALE("устарело"),
+        BUILD("требует сборки"),
+        DEAD("недоступно");
+
+        private final String label;
+
+        Status(String label) {
+            this.label = label;
+        }
+
+        public String label() {
+            return label;
+        }
+
+        static Status parse(String value) {
+            if (value == null || value.isBlank()) {
+                return ALIVE;
+            }
+            return switch (value.trim().toLowerCase(java.util.Locale.ROOT)) {
+                case "stale" -> STALE;
+                case "build", "buildtools", "installer" -> BUILD;
+                case "dead", "none" -> DEAD;
+                default -> ALIVE;
+            };
+        }
+    }
 
     public CoreDefinition {
         if (id == null || id.isBlank()) {
@@ -48,11 +79,16 @@ public record CoreDefinition(
         if (sourceType == null) {
             throw new ServerLoaderException("В записи '" + id + "' нет sourceType");
         }
+        status = status == null ? Status.ALIVE : status;
         if (versions == null) {
             throw new ServerLoaderException("В записи '" + id + "' нет блока versions");
         }
         if (artifact == null || artifact.template() == null || artifact.template().isBlank()) {
-            throw new ServerLoaderException("В записи '" + id + "' нет artifact.template");
+            if ((status == Status.ALIVE || status == Status.STALE) && sourceType != SourceType.NONE) {
+                throw new ServerLoaderException("В записи '" + id + "' нет artifact.template,"
+                        + " хотя ядро помечено как доступное");
+            }
+            artifact = new ArtifactSpec("", null, null, null);
         }
         checksum = checksum == null ? ChecksumSpec.NONE : checksum;
         javaRequirement = javaRequirement == null ? JavaSpec.MINECRAFT : javaRequirement;
@@ -60,7 +96,14 @@ public record CoreDefinition(
     }
 
     public boolean requiresBuild() {
-        return sourceType == SourceType.BUILD_TOOLS;
+        return sourceType == SourceType.BUILD_TOOLS || sourceType == SourceType.FORGE_INSTALLER
+                || status == Status.BUILD;
+    }
+
+    public boolean available() {
+        boolean alive = status == Status.ALIVE || status == Status.STALE;
+        return alive && sourceType != SourceType.NONE
+                && artifact != null && artifact.template() != null && !artifact.template().isBlank();
     }
 
     public static CoreDefinition parse(JsonObject json) {
@@ -79,6 +122,7 @@ public record CoreDefinition(
                 Json.string(json, "name"),
                 Json.string(json, "family"),
                 SourceType.require(Json.string(json, "sourceType")),
+                Status.parse(Json.string(json, "status")),
                 source,
                 VersionsSpec.parse(json.has("versions") && json.get("versions").isJsonObject()
                         ? json.getAsJsonObject("versions") : null),
@@ -96,11 +140,15 @@ public record CoreDefinition(
 
     /** Откуда берутся версии: URL со списком, шаблон запроса билдов или готовый список job-ов Jenkins. */
     public record VersionsSpec(String url, String template, Map<String, String> jobs,
-                               String path, String stripPrefix, String versionRegex) {
+                               String path, String stripPrefix, String versionRegex,
+                               String channel, String mode, String prerelease) {
+
+        public static final String MODE_JOBS = "jobs";
+        public static final String MODE_BUILDS = "builds";
 
         static VersionsSpec parse(JsonObject json) {
             if (json == null) {
-                return new VersionsSpec(null, null, Map.of(), "versions", null, null);
+                return new VersionsSpec(null, null, Map.of(), "versions", null, null, null, null, null);
             }
             Map<String, String> jobs = new LinkedHashMap<>();
             if (json.has("jobs") && json.get("jobs").isJsonObject()) {
@@ -115,7 +163,14 @@ public record CoreDefinition(
                     jobs,
                     Json.string(json, "path") == null ? "versions" : Json.string(json, "path"),
                     Json.string(json, "stripPrefix"),
-                    Json.string(json, "versionRegex"));
+                    Json.string(json, "versionRegex"),
+                    Json.string(json, "channel"),
+                    Json.string(json, "mode"),
+                    Json.string(json, "prerelease"));
+        }
+
+        public boolean buildsMode() {
+            return MODE_BUILDS.equalsIgnoreCase(mode);
         }
     }
 

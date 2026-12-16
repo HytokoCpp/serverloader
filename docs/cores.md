@@ -4,6 +4,10 @@ Supported cores are data, not code: the registry is one file,
 [`src/main/resources/cores.json`](../src/main/resources/cores.json). A new core of an existing
 source type is one entry there — no Java changes.
 
+The catalog contains the whole audited list (88 cores), including dead ones: they are kept so
+`cores list` is complete, marked with `status` and a reason in `notes`, and `create` refuses them
+with that reason instead of a broken download.
+
 `serverloader cores list` prints the catalog with family, status and source type,
 `serverloader cores versions <id>` prints the versions the source returns.
 
@@ -33,10 +37,11 @@ source type is one entry there — no Java changes.
 | --- | --- |
 | `id` | kebab-case identifier used in `create --core`, `list` and `server.json` |
 | `name` | name shown in the console |
-| `family` | `vanilla`, `paper`, `spigot`, `proxy`, `modloader` or `other`; used to group and to pick defaults |
+| `status` | `alive`, `stale`, `build` (needs a build/installer) or `dead`; only `alive`/`stale` with a source are downloadable |
+| `family` | `vanilla`, `paper`, `spigot`, `proxy`, `modloader`, `hybrid`, `standalone` or `other`; used to group |
 | `sourceType` | which provider resolves the core, see the table below |
 | `source` | provider settings: `api`, `project`, `repo`, `base`, `meta`, `maven` |
-| `versions` | where the version list comes from, see below |
+| `versions` | where the version list comes from, see below; `mode: "builds"` means the version *is* the build number |
 | `artifact` | `template` for the download URL and the rule to pick a file |
 | `checksum` | `algo` (`sha1`, `sha256`, `md5`, `none`) and `where` it comes from |
 | `java` | `minecraft` (table by game version), `proxy` (rules for proxies) or a number |
@@ -49,8 +54,14 @@ source type is one entry there — no Java changes.
 - `url` — endpoint that returns the version list,
 - `template` — endpoint for the builds of one version, placeholders `{version}` and fields from `source`,
 - `jobs` — for Jenkins only: explicit map `game version → job name`,
+- `mode` — `jobs` (default) or `builds`: with `builds` the job is a single one in `source.job` and the
+  version is the build number (Canvas, BungeeCord),
 - `path` — for `static-url` only: dotted path to the array inside the JSON,
-- `stripPrefix`, `versionRegex` — how to turn a release tag into a version.
+- `channel` — for `papermc-v3` only: `STABLE` (default), `ALPHA`, `BETA`; `latest` picks the newest
+  version that actually has a build in that channel, an alpha build needs `--channel alpha`,
+- `stripPrefix`, `versionRegex` — how to turn a release tag into a version,
+- `prerelease` — `"false"` to skip GitHub releases marked as pre-release (they are included by default,
+  forks often mark every release as pre-release).
 
 `artifact`:
 - `template` — URL with placeholders (see the table below); `{url}` means the URL that came from the source,
@@ -67,13 +78,23 @@ source type is one entry there — no Java changes.
 | `purpur` | `{api}`, `{version}`, `{build}` | `api.purpurmc.org/v2/purpur` |
 | `fabric` | `{maven}`, `{installerVersion}`, `{version}`, `{build}` | `meta.fabricmc.net` + loader list |
 | `github-releases` | `{url}`, `{tag}`, `{version}`, `{file}` | GitHub releases, tags filtered by `stripPrefix`/`versionRegex` |
-| `jenkins` | `{base}`, `{job}`, `{build}`, `{file}` | `versions.jobs` in the catalog |
+| `jenkins` | `{base}`, `{job}`, `{build}`, `{file}` | `versions.jobs` in the catalog, or builds of one job |
 | `static-url` | `{version}`, `{build}`, `{id}` + fields from `source` | JSON at `versions.url`, array at `versions.path` |
-| `buildtools` | not used yet | Mojang manifest, but the core cannot be downloaded |
+| `artifact-url` | fields from `source` | single file: only `latest` (used when the CI API is closed, e.g. BungeeCord) |
+| `sponge-maven` | `{repo}`, `{version}` | `maven-metadata.xml` of the repo |
+| `mohist` | `{api}`, `{project}`, `{version}`, `{build}` | api.mohistmc.com (Mohist, Youer, Banner) |
+| `modrinth` | `{url}` | Modrinth project versions (Cardboard) |
+| `forge-installer` | not used | installer only, not implemented |
+| `buildtools` | not used | local BuildTools build, not implemented |
+| `none` | — | no source: dead cores |
 
 Checksums: `where` is `response` when the API already returns the hash, `sidecar` when there is a
 file next to the artifact (`suffix`, e.g. `.sha256`), `none` when the source publishes nothing —
 in that case the download is not verified and the console says so.
+
+Every downloaded artifact is additionally checked to be a real jar (zip signature and a manifest or
+a class inside): GitHub and Jenkins sometimes answer with a Git LFS pointer, an HTML page or a
+mappings zip, and the error says so instead of failing later at `run`.
 
 ## Adding a GitHub-releases core
 

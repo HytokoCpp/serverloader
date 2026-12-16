@@ -5,10 +5,13 @@
 Console tool for Minecraft servers. It creates a server directory, downloads the server core,
 installs the JDK that core needs and runs the server with it.
 
-Supported cores: vanilla, paper, folia, purpur, leaf, gale, pufferfish, fabric, velocity, waterfall,
-travertine. Spigot and CraftBukkit are listed but require a local BuildTools build, which is not
-implemented yet. Everything else (forge, neoforge, quilt, bungeecord, plugin management, RCON,
-backups) is not there either.
+The catalog lists the whole audited set of Minecraft server cores (88 entries) with their status:
+downloadable now are vanilla, paper, folia, purpur, leaf, leaves, gale, canvas, lophine, pufferfish,
+nanolimbo, spongevanilla, mohist, youer, cardboard, bungeecord, fabric, velocity, waterfall and
+travertine. Cores that need a local build or an installer (spigot, craftbukkit, forge, neoforge,
+quilt, legacyfabric, arclight, crucible) are in the catalog and `create` explains why they cannot be
+downloaded yet; the rest are marked as dead. `serverloader cores list` prints all of them with
+status and source.
 
 The core registry is data: each core is one entry in
 [`src/main/resources/cores.json`](src/main/resources/cores.json), see [docs/cores.md](docs/cores.md).
@@ -87,7 +90,8 @@ serverloader profiles add survival prod --memory 4G --java 25
 serverloader run survival --profile prod
 serverloader eula accept survival             # if create was called without --accept-eula
 serverloader java install 21
-serverloader cores list                        # catalog: id, family, status, source
+serverloader cores list                        # catalog: id, status, source
+serverloader cores list --available            # only what can be downloaded right now
 serverloader cores versions paper
 serverloader doctor                           # java, permissions, disk, ports, missing jars
 ```
@@ -121,6 +125,13 @@ Java for a run is chosen in this order: `--java`, the requirement of the core, `
 - Fabric: version metadata from `meta.fabricmc.net`, server jar is produced by the official Fabric
   installer in the server directory (`fabric-server-launch.jar`).
 - Folia, Waterfall, Travertine: same PaperMC v3 API as Paper and Velocity.
+- Leaves, Lophine, NanoLimbo: GitHub releases; the file is picked by regex from release assets.
+- Canvas: Jenkins builds; BungeeCord: last successful Jenkins artifact (its anonymous API is closed).
+- SpongeVanilla: Maven repository, sha1 from the sidecar file.
+- Mohist, Youer, Banner: api.mohistmc.com, sha256 from the build metadata.
+- Cardboard: Modrinth project versions, sha1/sha512 from the file entry.
+- PaperMC builds default to the STABLE channel: a fresh game version with only alpha builds is not
+  picked by `--version latest` until it has a stable one, `--channel alpha` forces alpha.
 - JDKs: Adoptium Temurin, sha256 check, unpacked into `javas/<major>`.
 
 Downloads go to `cache/`, are checked against their checksum when the source publishes one and only

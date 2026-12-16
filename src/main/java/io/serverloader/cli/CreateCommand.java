@@ -44,6 +44,10 @@ public final class CreateCommand extends BaseCommand implements Callable<Integer
             description = "Память: 2G, 512M или минимум:максимум")
     private String memory;
 
+    @Option(names = "--channel", paramLabel = "<stable|alpha|beta>",
+            description = "Канал сборки для PaperMC-ядер (по умолчанию stable)")
+    private String channel;
+
     @Option(names = "--accept-eula", description = "Сразу принять Minecraft EULA (eula=true)")
     private boolean acceptEula;
 
@@ -64,7 +68,7 @@ public final class CreateCommand extends BaseCommand implements Callable<Integer
         ServerInstaller installer = services().installer();
         ServerInstaller.Result result = installer.create(new ServerInstaller.CreateRequest(
                 name, definition.id(), version, build, target, java, requestedMemory, acceptEula,
-                motd.isBlank() ? "ServerLoader: " + name : motd));
+                motd.isBlank() ? "ServerLoader: " + name : motd, channel));
 
         ServerManifest manifest = result.manifest();
         Console.line("");

@@ -25,7 +25,7 @@ class CoreCatalogTest {
         assertTrue(catalog.find("purpur").isPresent());
         assertTrue(catalog.find("fabric").isPresent());
         assertTrue(catalog.find("velocity").isPresent());
-        assertTrue(catalog.ids().size() >= 10, "в каталоге должно быть не меньше десяти ядер");
+        assertTrue(catalog.ids().size() >= 88, "каталог должен содержать весь список аудита (88 ядер)");
     }
 
     @Test
@@ -34,7 +34,10 @@ class CoreCatalogTest {
             assertTrue(core.id().matches("[a-z0-9][a-z0-9-]*"), "плохой id: " + core.id());
             assertFalse(core.name().isBlank(), "у " + core.id() + " нет имени");
             assertFalse(core.family().isBlank(), "у " + core.id() + " нет семейства");
-            assertFalse(core.artifact().template().isBlank(), "у " + core.id() + " пустой artifact.template");
+            if (core.available()) {
+                assertFalse(core.artifact().template().isBlank(),
+                        "у доступного ядра " + core.id() + " пустой artifact.template");
+            }
             assertFalse(core.notes() == null || core.notes().isBlank(), "у " + core.id() + " нет notes");
             assertFalse(core.docs() == null || core.docs().isBlank(), "у " + core.id() + " нет docs");
         }
@@ -66,6 +69,7 @@ class CoreCatalogTest {
         assertTrue(catalog.require("spigot").requiresBuild());
         assertTrue(catalog.require("craftbukkit").requiresBuild());
         assertFalse(catalog.require("paper").requiresBuild());
+        assertTrue(catalog.require("spigot").status() == CoreDefinition.Status.BUILD);
     }
 
     @Test
@@ -95,8 +99,19 @@ class CoreCatalogTest {
     }
 
     @Test
+    void deadCoresAreMarkedAndExplained() {
+        CoreDefinition dead = catalog().all().stream()
+                .filter(core -> core.status() == CoreDefinition.Status.DEAD)
+                .findFirst()
+                .orElseThrow();
+
+        assertFalse(dead.available());
+        assertFalse(dead.notes() == null || dead.notes().isBlank(), "у мёртвого ядра должна быть причина");
+    }
+
+    @Test
     void findingUnknownCoreListsAvailable() {
-        RuntimeException error = assertThrows(RuntimeException.class, () -> catalog().require("neoforge"));
+        RuntimeException error = assertThrows(RuntimeException.class, () -> catalog().require("definitely-not-a-core"));
         assertTrue(error.getMessage().contains("paper"));
     }
 }

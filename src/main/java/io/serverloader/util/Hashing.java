@@ -28,6 +28,10 @@ public final class Hashing {
         return digest(file, "SHA-256");
     }
 
+    public static String sha512(Path file) throws IOException {
+        return digest(file, "SHA-512");
+    }
+
     public static String md5(byte[] data) {
         return digest(data, "MD5");
     }

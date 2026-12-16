@@ -1,7 +1,13 @@
 package io.serverloader.meta;
 
+import io.serverloader.meta.source.ArtifactUrlSource;
 import io.serverloader.meta.source.BuildToolsSource;
 import io.serverloader.meta.source.FabricSource;
+import io.serverloader.meta.source.ForgeInstallerSource;
+import io.serverloader.meta.source.ModrinthSource;
+import io.serverloader.meta.source.MohistSource;
+import io.serverloader.meta.source.NoneSource;
+import io.serverloader.meta.source.SpongeMavenSource;
 import io.serverloader.meta.source.GithubReleasesSource;
 import io.serverloader.meta.source.JenkinsSource;
 import io.serverloader.meta.source.MojangSource;
@@ -43,7 +49,15 @@ public final class CoreProviders {
             case GITHUB_RELEASES -> new GithubReleasesSource(definition, http);
             case JENKINS -> new JenkinsSource(definition, http);
             case STATIC_URL -> new StaticUrlSource(definition, http);
+            case ARTIFACT_URL -> new ArtifactUrlSource(definition, http);
+            case SPONGE_MAVEN -> new SpongeMavenSource(definition, http);
+            case MOHIST -> new MohistSource(definition, http);
+            case MODRINTH -> new ModrinthSource(definition, http);
+            case FORGE_INSTALLER -> definition.available()
+                    ? new ForgeInstallerSource(definition, http)
+                    : new NoneSource(definition);
             case BUILD_TOOLS -> new BuildToolsSource(definition, http);
+            case NONE -> new NoneSource(definition);
         };
     }
 

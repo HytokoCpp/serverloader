@@ -21,7 +21,8 @@
     "java": "minecraft",
     "noGui": true,
     "notes": "официальный сервер Mojang; проверено 2026-12-16 на 26.4",
-    "docs": "https://www.minecraft.net/download/server"
+    "docs": "https://www.minecraft.net/download/server",
+    "status": "alive"
   },
   {
     "id": "paper",
@@ -47,7 +48,8 @@
     "java": "minecraft",
     "noGui": true,
     "notes": "проверено 2026-12-16 на 26.4; старый v2 API выключен, только v3",
-    "docs": "https://docs.papermc.io/paper"
+    "docs": "https://docs.papermc.io/paper",
+    "status": "alive"
   },
   {
     "id": "folia",
@@ -73,7 +75,8 @@
     "java": "minecraft",
     "noGui": true,
     "notes": "проверено 2026-12-16 на 26.3; многопоточные регионы, плагины Spigot не все совместимы",
-    "docs": "https://github.com/PaperMC/Folia"
+    "docs": "https://github.com/PaperMC/Folia",
+    "status": "alive"
   },
   {
     "id": "purpur",
@@ -99,7 +102,8 @@
     "java": "minecraft",
     "noGui": true,
     "notes": "проверено 2026-12-16 на 1.21.11 (билд 2568); md5 выдаётся на конкретный билд",
-    "docs": "https://purpurmc.org/docs"
+    "docs": "https://purpurmc.org/docs",
+    "status": "alive"
   },
   {
     "id": "leaf",
@@ -124,7 +128,8 @@
     "java": "minecraft",
     "noGui": true,
     "notes": "проверено 2026-12-16: тег ver-26.3, файл leaf-26.3-39.jar",
-    "docs": "https://github.com/Winds-Studio/Leaf"
+    "docs": "https://github.com/Winds-Studio/Leaf",
+    "status": "alive"
   },
   {
     "id": "gale",
@@ -149,7 +154,8 @@
     "java": "minecraft",
     "noGui": true,
     "notes": "проверено 2026-12-16: тег 26.2-R2.3.0, файл gale-26.2-R2.3.0.jar; версия вытаскивается из тега",
-    "docs": "https://github.com/GaleMC/Gale"
+    "docs": "https://github.com/GaleMC/Gale",
+    "status": "alive"
   },
   {
     "id": "pufferfish",
@@ -179,7 +185,8 @@
     "java": "minecraft",
     "noGui": true,
     "notes": "проверено 2026-12-16: job-ы 1.17-1.21, версии патчей из имён артефактов",
-    "docs": "https://github.com/pufferfish-gg/Pufferfish"
+    "docs": "https://github.com/pufferfish-gg/Pufferfish",
+    "status": "alive"
   },
   {
     "id": "fabric",
@@ -207,7 +214,8 @@
     "java": "minecraft",
     "noGui": true,
     "notes": "проверено 2026-12-16 на 26.4; серверный jar собирает официальный инсталлятор",
-    "docs": "https://fabricmc.net/wiki/player:tutorials:server:windows"
+    "docs": "https://fabricmc.net/wiki/player:tutorials:server:windows",
+    "status": "alive"
   },
   {
     "id": "velocity",
@@ -233,7 +241,8 @@
     "java": "proxy",
     "noGui": false,
     "notes": "проверено 2026-12-16 на 4.4.1; прокси, аргумент nogui не передаётся",
-    "docs": "https://docs.papermc.io/velocity"
+    "docs": "https://docs.papermc.io/velocity",
+    "status": "alive"
   },
   {
     "id": "waterfall",
@@ -259,7 +268,8 @@
     "java": "proxy",
     "noGui": false,
     "notes": "проверено 2026-12-16: стартует и слушает 25577; проект закрыт (EOL), модули команд качаются с мёртвого v2 API и не ставятся",
-    "docs": "https://docs.papermc.io/waterfall"
+    "docs": "https://docs.papermc.io/waterfall",
+    "status": "stale"
   },
   {
     "id": "travertine",
@@ -285,21 +295,369 @@
     "java": "proxy",
     "noGui": false,
     "notes": "проверено 2026-12-16; прокси на старых версиях, файл лежит в downloads.application",
-    "docs": "https://github.com/PaperMC/Travertine"
+    "docs": "https://github.com/PaperMC/Travertine",
+    "status": "stale"
+  },
+  {
+    "id": "leaves",
+    "name": "Leaves",
+    "family": "paper",
+    "sourceType": "github-releases",
+    "status": "alive",
+    "source": {
+      "repo": "LeavesMC/Leaves"
+    },
+    "versions": {
+      "url": "https://api.github.com/repos/LeavesMC/Leaves/releases?per_page=100",
+      "versionRegex": "^(\\d+\\.\\d+(?:\\.\\d+)?)"
+    },
+    "artifact": {
+      "template": "{url}",
+      "assetRegex": "leaves-.*\\.jar"
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "проверено 2026-12-16: тег <mc>-<build>-<sha>, файл leaves-<mc>.jar",
+    "docs": "https://github.com/LeavesMC/Leaves"
+  },
+  {
+    "id": "lophine",
+    "name": "Lophine",
+    "family": "paper",
+    "sourceType": "github-releases",
+    "status": "alive",
+    "source": {
+      "repo": "LophineLabs/Lophine"
+    },
+    "versions": {
+      "url": "https://api.github.com/repos/LophineLabs/Lophine/releases?per_page=100",
+      "versionRegex": "^(\\d+\\.\\d+)"
+    },
+    "artifact": {
+      "template": "{url}",
+      "assetRegex": "lophine-.*\\.jar"
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "проверено 2026-12-16: тег <mc>-<sha>, ассет lophine-<mc>-morninggloryclip.jar",
+    "docs": "https://github.com/LophineLabs/Lophine"
+  },
+  {
+    "id": "nanolimbo",
+    "name": "NanoLimbo",
+    "family": "proxy",
+    "sourceType": "github-releases",
+    "status": "alive",
+    "source": {
+      "repo": "Nan1t/NanoLimbo"
+    },
+    "versions": {
+      "url": "https://api.github.com/repos/Nan1t/NanoLimbo/releases?per_page=100",
+      "stripPrefix": "v"
+    },
+    "artifact": {
+      "template": "{url}",
+      "assetRegex": "NanoLimbo.*\\.jar"
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": 17,
+    "noGui": false,
+    "notes": "проверено 2026-12-16: один файл NanoLimbo.jar, Java 17+",
+    "docs": "https://github.com/Nan1t/NanoLimbo"
+  },
+  {
+    "id": "canvas",
+    "name": "Canvas",
+    "family": "paper",
+    "sourceType": "jenkins",
+    "status": "alive",
+    "source": {
+      "base": "https://jenkins.canvasmc.io",
+      "job": "Canvas"
+    },
+    "versions": {
+      "mode": "builds"
+    },
+    "artifact": {
+      "template": "{base}/job/{job}/{build}/artifact/{file}",
+      "assetRegex": "canvas(?:-build)?\\.jar|canvas-build.*\\.jar"
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "проверено 2026-12-16: сборки Jenkins, версия = номер билда",
+    "docs": "https://canvasmc.io"
+  },
+  {
+    "id": "bungeecord",
+    "name": "BungeeCord",
+    "family": "proxy",
+    "sourceType": "artifact-url",
+    "status": "alive",
+    "source": {
+      "base": "https://ci.md-5.net/job/BungeeCord/lastSuccessfulBuild/artifact/bootstrap/target"
+    },
+    "versions": {},
+    "artifact": {
+      "template": "{base}/BungeeCord.jar",
+      "fileName": "BungeeCord.jar"
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": 17,
+    "noGui": false,
+    "notes": "проверено 2026-12-16: скачивается lastSuccessfulBuild/BungeeCord.jar; анонимный Jenkins API на ci.md-5.net закрыт (404), поэтому доступна только версия latest",
+    "docs": "https://github.com/SpigotMC/BungeeCord"
+  },
+  {
+    "id": "spongevanilla",
+    "name": "SpongeVanilla",
+    "family": "standalone",
+    "sourceType": "sponge-maven",
+    "status": "alive",
+    "source": {
+      "repo": "https://repo.spongepowered.org/repository/maven-public/org/spongepowered/spongevanilla"
+    },
+    "versions": {
+      "url": "{repo}/maven-metadata.xml"
+    },
+    "artifact": {
+      "template": "{repo}/{version}/spongevanilla-{version}-universal.jar"
+    },
+    "checksum": {
+      "algo": "sha1",
+      "where": "sidecar",
+      "suffix": ".sha1"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "проверено 2026-12-16: maven — единственный надёжный путь, версии вида <mc>-<api>-RC<build>",
+    "docs": "https://docs.spongepowered.org"
+  },
+  {
+    "id": "mohist",
+    "name": "Mohist",
+    "family": "hybrid",
+    "sourceType": "mohist",
+    "status": "alive",
+    "source": {
+      "api": "https://api.mohistmc.com",
+      "project": "mohist"
+    },
+    "versions": {
+      "url": "{api}/project/mohist/versions"
+    },
+    "artifact": {
+      "template": "{api}/project/{project}/{version}/builds/{build}/download",
+      "fileName": "{project}-{version}-{build}.jar"
+    },
+    "checksum": {
+      "algo": "sha256",
+      "where": "response"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "проверено 2026-12-16: api.mohistmc.com (старый /api/v2 отключён), sha256 в ответе /builds",
+    "docs": "https://api.mohistmc.com/docs"
+  },
+  {
+    "id": "youer",
+    "name": "Youer",
+    "family": "hybrid",
+    "sourceType": "mohist",
+    "status": "alive",
+    "source": {
+      "api": "https://api.mohistmc.com",
+      "project": "youer"
+    },
+    "versions": {
+      "url": "{api}/project/youer/versions"
+    },
+    "artifact": {
+      "template": "{api}/project/{project}/{version}/builds/{build}/download",
+      "fileName": "{project}-{version}-{build}.jar"
+    },
+    "checksum": {
+      "algo": "sha256",
+      "where": "response"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "проверено 2026-12-16: NeoForge+Bukkit гибрид, тот же API, что у Mohist",
+    "docs": "https://github.com/MohistMC/Youer"
+  },
+  {
+    "id": "banner",
+    "name": "Banner",
+    "family": "hybrid",
+    "sourceType": "mohist",
+    "status": "stale",
+    "source": {
+      "api": "https://api.mohistmc.com",
+      "project": "banner"
+    },
+    "versions": {
+      "url": "{api}/project/banner/versions"
+    },
+    "artifact": {
+      "template": "{api}/project/{project}/{version}/builds/{build}/download",
+      "fileName": "{project}-{version}-{build}.jar"
+    },
+    "checksum": {
+      "algo": "sha256",
+      "where": "response"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "проект внутри API MohistMC, обновляется редко (аудит 16.12.2026)",
+    "docs": "https://api.mohistmc.com/docs"
+  },
+  {
+    "id": "cardboard",
+    "name": "Cardboard",
+    "family": "hybrid",
+    "sourceType": "modrinth",
+    "status": "alive",
+    "source": {
+      "slug": "cardboard"
+    },
+    "versions": {
+      "url": "https://api.modrinth.com/v2/project/cardboard/version"
+    },
+    "artifact": {
+      "template": "{url}"
+    },
+    "checksum": {
+      "algo": "sha1",
+      "where": "response"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "проверено 2026-12-16: раздаётся только через Modrinth, sha1/sha512 в files[].hashes",
+    "docs": "https://modrinth.com/mod/cardboard"
+  },
+  {
+    "id": "forge",
+    "name": "Forge",
+    "family": "modloader",
+    "sourceType": "forge-installer",
+    "status": "build",
+    "source": {
+      "url": "https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json"
+    },
+    "versions": {
+      "url": "https://launchermeta.mojang.com/mc/game/version_manifest_v2.json"
+    },
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "Инсталлятор Forge обязателен: качает libraries и создаёт run.sh. Прямого server.jar нет — пока не поддерживается.",
+    "docs": "https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json"
+  },
+  {
+    "id": "neoforge",
+    "name": "NeoForge",
+    "family": "modloader",
+    "sourceType": "forge-installer",
+    "status": "build",
+    "source": {
+      "url": "https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml"
+    },
+    "versions": {
+      "url": "https://launchermeta.mojang.com/mc/game/version_manifest_v2.json"
+    },
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "Только инсталлятор NeoForge, готового jar нет — пока не поддерживается.",
+    "docs": "https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml"
+  },
+  {
+    "id": "quilt",
+    "name": "Quilt",
+    "family": "modloader",
+    "sourceType": "fabric",
+    "status": "build",
+    "source": {
+      "url": "https://meta.quiltmc.org/v3/versions/loader"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "Лоадер в beta; сервер ставится quilt-installer, а не скачиванием jar — пока не поддерживается.",
+    "docs": "https://meta.quiltmc.org/v3/versions/loader"
+  },
+  {
+    "id": "legacyfabric",
+    "name": "LegacyFabric",
+    "family": "modloader",
+    "sourceType": "fabric",
+    "status": "build",
+    "source": {
+      "url": "https://meta.legacyfabric.net/v2/versions/loader"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "meta жива, но готового серверного jar нет: нужен fabric-installer с другим meta — пока не поддерживается.",
+    "docs": "https://meta.legacyfabric.net/v2/versions/loader"
   },
   {
     "id": "spigot",
     "name": "Spigot",
     "family": "spigot",
     "sourceType": "buildtools",
+    "status": "build",
     "source": {
-      "buildTools": "https://hub.spigotmc.org/jenkins/job/BuildTools/lastSuccessfulBuild/artifact/target/BuildTools.jar"
+      "url": "https://hub.spigotmc.org/jenkins/job/BuildTools/"
     },
     "versions": {
       "url": "https://launchermeta.mojang.com/mc/game/version_manifest_v2.json"
     },
     "artifact": {
-      "template": "BuildTools/{version}/spigot-{version}.jar"
+      "template": ""
     },
     "checksum": {
       "algo": "none",
@@ -307,22 +665,23 @@
     },
     "java": "minecraft",
     "noGui": true,
-    "notes": "собирается BuildTools, готового jar нет — пока не поддерживается",
-    "docs": "https://www.spigotmc.org/wiki/buildtools/"
+    "notes": "Собирается BuildTools (5-10 минут, нужен JDK). Готовых бинарников нет из-за DMCA.",
+    "docs": "https://hub.spigotmc.org/jenkins/job/BuildTools/"
   },
   {
     "id": "craftbukkit",
     "name": "CraftBukkit",
     "family": "spigot",
     "sourceType": "buildtools",
+    "status": "build",
     "source": {
-      "buildTools": "https://hub.spigotmc.org/jenkins/job/BuildTools/lastSuccessfulBuild/artifact/target/BuildTools.jar"
+      "url": "https://www.spigotmc.org/wiki/buildtools/"
     },
     "versions": {
       "url": "https://launchermeta.mojang.com/mc/game/version_manifest_v2.json"
     },
     "artifact": {
-      "template": "BuildTools/{version}/craftbukkit-{version}.jar"
+      "template": ""
     },
     "checksum": {
       "algo": "none",
@@ -330,7 +689,1371 @@
     },
     "java": "minecraft",
     "noGui": true,
-    "notes": "собирается BuildTools, готового jar нет — пока не поддерживается",
+    "notes": "Собирается BuildTools, готовых бинарников нет.",
     "docs": "https://www.spigotmc.org/wiki/buildtools/"
+  },
+  {
+    "id": "arclight",
+    "name": "Arclight",
+    "family": "hybrid",
+    "sourceType": "github-releases",
+    "status": "build",
+    "source": {
+      "repo": "https://github.com/IzzelAliz/Arclight/releases"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "Три ассета под forge/neoforge/fabric — нужен выбор лоадера, пока не поддерживается.",
+    "docs": "https://github.com/IzzelAliz/Arclight/releases"
+  },
+  {
+    "id": "crucible",
+    "name": "Crucible",
+    "family": "hybrid",
+    "sourceType": "github-releases",
+    "status": "build",
+    "source": {
+      "repo": "https://github.com/CrucibleMC/Crucible/releases"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "staging-сборки для 1.7.10, нужен выбор ассета — пока не поддерживается.",
+    "docs": "https://github.com/CrucibleMC/Crucible/releases"
+  },
+  {
+    "id": "divinemc",
+    "name": "DivineMC",
+    "family": "paper",
+    "sourceType": "none",
+    "status": "build",
+    "source": {
+      "url": "https://github.com/BX-Team/DivineMC"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "Релизов нет, публичный API сайта не отвечает: только сборка из исходников.",
+    "docs": "https://github.com/BX-Team/DivineMC"
+  },
+  {
+    "id": "minestom",
+    "name": "Minestom",
+    "family": "standalone",
+    "sourceType": "none",
+    "status": "build",
+    "source": {
+      "url": "https://github.com/Minestom/Minestom"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "Релизы без ассетов: Minestom собирают из шаблона, раздачи jar нет.",
+    "docs": "https://github.com/Minestom/Minestom"
+  },
+  {
+    "id": "empirecraft",
+    "name": "EmpireCraft",
+    "family": "paper",
+    "sourceType": "none",
+    "status": "build",
+    "source": {
+      "url": "https://github.com/starlis/empirecraft"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "Только сборка из исходников (paperweight), релизов нет.",
+    "docs": "https://github.com/starlis/empirecraft"
+  },
+  {
+    "id": "shreddedpaper",
+    "name": "ShreddedPaper",
+    "family": "paper",
+    "sourceType": "none",
+    "status": "build",
+    "source": {
+      "url": "https://github.com/MultiPaper/ShreddedPaper"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "Раздачи нет: релиз «download-link» пустой, сайт мёртв.",
+    "docs": "https://github.com/MultiPaper/ShreddedPaper"
+  },
+  {
+    "id": "petal",
+    "name": "Petal",
+    "family": "paper",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "https://github.com/etil2jz/Sakura"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "Проект удалён: github etil2jz/Petal 404, остался только архивный бэкпорт etil2jz/Sakura (1.18.2, архив с 2022).",
+    "docs": "https://github.com/etil2jz/Sakura"
+  },
+  {
+    "id": "plazma",
+    "name": "Plazma",
+    "family": "paper",
+    "sourceType": "none",
+    "status": "stale",
+    "source": {
+      "url": "https://github.com/PlazmaMC/PlazmaBukkit/releases"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "ВАЖНО: ассеты в релизах — Git LFS-указатели (261 байт вместо jar), скачивать бесполезно. Репозиторий обновляется (09.12.2026), но релизы застряли на 1.21.3/2024. Сайт api.plazmamc.org отдаёт 405 на /…",
+    "docs": "https://github.com/PlazmaMC/PlazmaBukkit/releases"
+  },
+  {
+    "id": "sparklypaper",
+    "name": "SparklyPaper",
+    "family": "paper",
+    "sourceType": "none",
+    "status": "stale",
+    "source": {
+      "url": "https://github.com/SparklyPower/SparklyPaper/releases"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "Релизы только до 1.21.1 (02.10.2024), и то в zip-архивах с двумя вариантами маппингов. Репозиторий при этом обновлялся 16.12.2026 — сборки идут мимо GitHub releases.",
+    "docs": "https://github.com/SparklyPower/SparklyPaper/releases"
+  },
+  {
+    "id": "sugarcane",
+    "name": "Sugarcane",
+    "family": "paper",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "https://github.com/SugarcaneMC/Sugarcane"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "Репозиторий SugarcaneMC/Sugarcane без релизов, последний push 10.11.2022. Проект заброшен.",
+    "docs": "https://github.com/SugarcaneMC/Sugarcane"
+  },
+  {
+    "id": "pearl",
+    "name": "Pearl",
+    "family": "paper",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "GitHub search: pearl minecraft (нет совпадений)"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "HyacinthusMC/Pearl не существует, поиск GitHub не находит ни одного серверного ядра с этим именем. Считать названием-фантомом до подтверждения владельцем продукта.",
+    "docs": "GitHub search: pearl minecraft (нет совпадений)"
+  },
+  {
+    "id": "aspaper",
+    "name": "AsPaper",
+    "family": "paper",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "GitHub search: aspaper"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "Ни AsPaper/AsPaper, ни поиск не дают серверного ядра; есть только нерелевантные репозитории (ASPapers, 2 звезды).",
+    "docs": "GitHub search: aspaper"
+  },
+  {
+    "id": "tuinity",
+    "name": "Tuinity",
+    "family": "paper",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "https://github.com/Tuinity/Tuinity"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "Архив с 29.08.2021, релизов нет; патчи влиты в Paper (Starlight и др.).",
+    "docs": "https://github.com/Tuinity/Tuinity"
+  },
+  {
+    "id": "airplane",
+    "name": "Airplane",
+    "family": "paper",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "https://github.com/AirplaneMC/AirplaneCore"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "Репозиторий AirplaneMC/Airplane переименован в AirplaneCore, 0 звёзд, push 04.11.2023, релизов нет.",
+    "docs": "https://github.com/AirplaneMC/AirplaneCore"
+  },
+  {
+    "id": "akarin",
+    "name": "Akarin",
+    "family": "paper",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "GitHub: AkarinProject 404"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "AkarinProject/Akarin не существует (404), поиск не находит. Заброшенный китайский форк Paper 1.15/1.16.",
+    "docs": "GitHub: AkarinProject 404"
+  },
+  {
+    "id": "fusion",
+    "name": "Fusion",
+    "family": "paper",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "https://github.com/Fusion/fusion"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "Fusion/fusion — 0 звёзд, без описания и релизов, на серверное ядро не похоже. Название не подтверждено.",
+    "docs": "https://github.com/Fusion/fusion"
+  },
+  {
+    "id": "origami",
+    "name": "Origami",
+    "family": "paper",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "https://github.com/Minebench/Origami"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "Minebench/Origami (бывш. Minecrell/Origami) — последний push 22.07.2021, релизов нет. Мёртв.",
+    "docs": "https://github.com/Minebench/Origami"
+  },
+  {
+    "id": "jettpack",
+    "name": "JettPack",
+    "family": "paper",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "GitHub: TheJeterLP/JettPack 404"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "Репозиторий TheJeterLP/JettPack не существует, поиск не находит серверного ядра. Скорее всего название из устного списка.",
+    "docs": "GitHub: TheJeterLP/JettPack 404"
+  },
+  {
+    "id": "mirai",
+    "name": "Mirai",
+    "family": "paper",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "https://github.com/etil2jz/Mirai"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "Архив с 28.01.2023, последний релиз 1.19 (21.07.2022). Оптимизационный форк Paper.",
+    "docs": "https://github.com/etil2jz/Mirai"
+  },
+  {
+    "id": "quesadilla",
+    "name": "Quesadilla",
+    "family": "paper",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "GitHub search: quesadilla"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "Серверного ядра с таким именем не найдено (только нерелевантные репозитории). Не подтверждено.",
+    "docs": "GitHub search: quesadilla"
+  },
+  {
+    "id": "ragespigot",
+    "name": "RageSpigot",
+    "family": "other",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "GitHub: 404"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "Публичного репозитория нет (RageSpigot/RageSpigotDev 404, поиск пуст). Приватный/удалённый форк Spigot.",
+    "docs": "GitHub: 404"
+  },
+  {
+    "id": "rainforest",
+    "name": "Rainforest",
+    "family": "paper",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "GitHub search: rainforest"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "RainforestMC/Rainforest не существует; в поиске только нерелевантные проекты. Не подтверждено.",
+    "docs": "GitHub search: rainforest"
+  },
+  {
+    "id": "rocketmc",
+    "name": "RocketMC",
+    "family": "paper",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "GitHub search: rocketmc"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "Репозитория нет, поиск не находит серверного ядра RocketMC.",
+    "docs": "GitHub search: rocketmc"
+  },
+  {
+    "id": "rubberbukkit",
+    "name": "RubberBukkit",
+    "family": "spigot",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "GitHub search: rubberbukkit"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "Репозитория нет, поиск пуст. Не подтверждено.",
+    "docs": "GitHub search: rubberbukkit"
+  },
+  {
+    "id": "patina",
+    "name": "Patina",
+    "family": "paper",
+    "sourceType": "none",
+    "status": "stale",
+    "source": {
+      "url": "https://github.com/PatinaMC/Patina"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "Релизов нет, сборки разложены по веткам releases/1.17 … releases/1.21. Последняя активность 11.12.2024 — фактически мёртв, хотя jar скачать можно.",
+    "docs": "https://github.com/PatinaMC/Patina"
+  },
+  {
+    "id": "dionysus",
+    "name": "Dionysus",
+    "family": "paper",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "https://github.com/nopjmp/Dionysus"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "nopjmp/Dionysus — архив с 27.08.2024, релизов нет (форк Paper/Folia с экспериментами).",
+    "docs": "https://github.com/nopjmp/Dionysus"
+  },
+  {
+    "id": "spongeforge",
+    "name": "SpongeForge",
+    "family": "hybrid",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "https://github.com/SpongePowered/SpongeForge"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "Архив с 27.02.2024, последний релиз 7.4.7 для 1.12.2 (08.01.2022).",
+    "docs": "https://github.com/SpongePowered/SpongeForge"
+  },
+  {
+    "id": "catserver",
+    "name": "CatServer",
+    "family": "hybrid",
+    "sourceType": "none",
+    "status": "stale",
+    "source": {
+      "url": "https://github.com/Luohuayu/CatServer/releases"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "Репозиторий обновлялся 25.02.2026, но релизы застряли: 25.02.04 (universal) и сборки 1.16.5/1.18.2 2022 года. Гибрид Forge+Bukkit.",
+    "docs": "https://github.com/Luohuayu/CatServer/releases"
+  },
+  {
+    "id": "magma",
+    "name": "Magma",
+    "family": "hybrid",
+    "sourceType": "none",
+    "status": "stale",
+    "source": {
+      "url": "https://github.com/magmafoundation/Magma-Forge"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "Релизы только 2022 (1.12.2, DEV-сборки), последний push 29.04.2026 — проект держат живым, но новых версий MC не выпускают.",
+    "docs": "https://github.com/magmafoundation/Magma-Forge"
+  },
+  {
+    "id": "bungeecord-botfilter",
+    "name": "BungeeCord BotFilter",
+    "family": "proxy",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "GitHub search: bungeecord botfilter"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": false,
+    "notes": "Это не ядро, а патч/плагин для BungeeCord (фильтрация ботов). Отдельного серверного jar не существует, публичного репозитория не нашлось.",
+    "docs": "GitHub search: bungeecord botfilter"
+  },
+  {
+    "id": "flamecord",
+    "name": "FlameCord",
+    "family": "proxy",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "https://github.com/iverly/FlameCord"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": false,
+    "notes": "Сайт flamecord.net не отвечает (000), iverly/FlameCord последний push 26.06.2023, релизов нет. Мёртв.",
+    "docs": "https://github.com/iverly/FlameCord"
+  },
+  {
+    "id": "nullcordx",
+    "name": "NullCordX",
+    "family": "proxy",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "https://github.com/NullCordX/NullCordX"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": false,
+    "notes": "NullCordX/NullCordX — это профиль-репозиторий («Config files for my GitHub profile»), а не ядро. Проект не найден.",
+    "docs": "https://github.com/NullCordX/NullCordX"
+  },
+  {
+    "id": "loohp-limbo",
+    "name": "LOOHP_LIMBO",
+    "family": "proxy",
+    "sourceType": "none",
+    "status": "stale",
+    "source": {
+      "url": "https://github.com/LOOHP/Limbo"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": false,
+    "notes": "LOOHP/Limbo обновлялся 09.12.2026, но релизы без ассетов (тег Downloads, 2020) — только ссылки на внешний сайт, который не находится. Скачать автоматически нечего.",
+    "docs": "https://github.com/LOOHP/Limbo"
+  },
+  {
+    "id": "glowstone",
+    "name": "Glowstone",
+    "family": "standalone",
+    "sourceType": "none",
+    "status": "stale",
+    "source": {
+      "url": "https://github.com/GlowstoneMC/Glowstone/releases"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "С последнего релиза 2021.8.0 (01.09.2021) новых нет, хотя репозиторий трогали 06.12.2026. Основной цикл — до 1.12.2.",
+    "docs": "https://github.com/GlowstoneMC/Glowstone/releases"
+  },
+  {
+    "id": "cleanstone",
+    "name": "Cleanstone",
+    "family": "standalone",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "https://github.com/CleanstoneMC/Cleanstone"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "Архив с 25.03.2021, релизы до 0.3.1 (02.12.2018).",
+    "docs": "https://github.com/CleanstoneMC/Cleanstone"
+  },
+  {
+    "id": "quartzpowered",
+    "name": "QuartzPowered",
+    "family": "standalone",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "GitHub: 404"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "Публичного проекта не найдено (QuartzPowered/QuartzPowered 404, поиск пуст). Не подтверждено.",
+    "docs": "GitHub: 404"
+  },
+  {
+    "id": "rush",
+    "name": "Rush",
+    "family": "standalone",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "GitHub search: rush"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "Серверного ядра Rush не найдено. Не подтверждено.",
+    "docs": "GitHub search: rush"
+  },
+  {
+    "id": "hmod",
+    "name": "hMod",
+    "family": "other",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "история: hey0/hMod, minecraftforum.net"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "Древний (2009–2010) мод-лоадер/сервер hey0 для alpha/beta MC, репозитория нет, сайт мёртв. Только музей.",
+    "docs": "история: hey0/hMod, minecraftforum.net"
+  },
+  {
+    "id": "canarymod",
+    "name": "CanaryMod",
+    "family": "other",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "https://github.com/CanaryModTeam/CanaryMod"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "CanaryModTeam/CanaryMod: последний push 07.05.2020, релизов нет; сайт canarymod.net мёртв. Наследник hMod.",
+    "docs": "https://github.com/CanaryModTeam/CanaryMod"
+  },
+  {
+    "id": "glowstone-plus",
+    "name": "Glowstone++",
+    "family": "other",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "https://github.com/GlowstoneMC/GlowstonePlusPlus"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "GlowstoneMC/GlowstonePlusPlus редиректит на GlowstoneMC/Glowstone — отдельного проекта больше нет, влит в Glowstone.",
+    "docs": "https://github.com/GlowstoneMC/GlowstonePlusPlus"
+  },
+  {
+    "id": "tacospigot",
+    "name": "TacoSpigot",
+    "family": "paper",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "https://github.com/TacoSpigot/TacoSpigot"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "Архив с 31.12.2021, последний релиз v1.9.4-R0.1 (12.06.2016).",
+    "docs": "https://github.com/TacoSpigot/TacoSpigot"
+  },
+  {
+    "id": "sportpaper",
+    "name": "SportPaper",
+    "family": "paper",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "https://github.com/Electroid/SportPaper"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "Репозиторий Electroid/SportPaper живой (push 22.02.2026), но релизов нет ни одного; 1.8.8-форк для PvP.",
+    "docs": "https://github.com/Electroid/SportPaper"
+  },
+  {
+    "id": "sportbukkit",
+    "name": "SportBukkit",
+    "family": "spigot",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "https://github.com/OvercastNetwork/SportBukkit"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "Архив с 20.11.2018 (OvercastNetwork/SportBukkit), релизов нет.",
+    "docs": "https://github.com/OvercastNetwork/SportBukkit"
+  },
+  {
+    "id": "nachospigot",
+    "name": "NachoSpigot",
+    "family": "other",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "https://github.com/CobbleSword/NachoSpigot"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "Архив с 19.05.2022, релизов нет (1.8.8-форк).",
+    "docs": "https://github.com/CobbleSword/NachoSpigot"
+  },
+  {
+    "id": "pandaspigot",
+    "name": "PandaSpigot",
+    "family": "paper",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "https://github.com/hpfxd/PandaSpigot"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "hpfxd/PandaSpigot: push 16.12.2026, но релизов нет — 1.8.8-форк, сборки только из исходников.",
+    "docs": "https://github.com/hpfxd/PandaSpigot"
+  },
+  {
+    "id": "foxspigot",
+    "name": "FoxSpigot",
+    "family": "other",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "GitHub search: foxspigot"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "Публичного репозитория не найдено, поиск даёт только сторонние плагины. Не подтверждено.",
+    "docs": "GitHub search: foxspigot"
+  },
+  {
+    "id": "flamepaper",
+    "name": "FlamePaper",
+    "family": "paper",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "GitHub search: flamepaper"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "Единственное совпадение — galgotuberz/FlamePaper (7 звёзд, невнятное); официального проекта нет.",
+    "docs": "GitHub search: flamepaper"
+  },
+  {
+    "id": "yatopia",
+    "name": "Yatopia",
+    "family": "paper",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "https://github.com/YatopiaMC/Yatopia"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "Архив с 18.06.2021, последний релиз 1.16.2 (27.11.2020).",
+    "docs": "https://github.com/YatopiaMC/Yatopia"
+  },
+  {
+    "id": "hydrinity",
+    "name": "Hydrinity",
+    "family": "paper",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "https://github.com/duplexsystem/Hydrinity"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "duplexsystem/Hydrinity: push 26.10.2020, 4 звезды, релизов нет. Мёртв.",
+    "docs": "https://github.com/duplexsystem/Hydrinity"
+  },
+  {
+    "id": "kaiiju",
+    "name": "Kaiiju",
+    "family": "paper",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "https://github.com/KaiijuMC/Kaiiju"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "Архив с 15.10.2023, релизы до 1.20.1 (23.09.2023), paperclip-jar качается.",
+    "docs": "https://github.com/KaiijuMC/Kaiiju"
+  },
+  {
+    "id": "luminol",
+    "name": "Luminol",
+    "family": "paper",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "https://github.com/LuminolMC/AboutCanvas"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "Репозиторий удалён: в организации LuminolMC остался только архивный AboutCanvas. Проект влит в Canvas.",
+    "docs": "https://github.com/LuminolMC/AboutCanvas"
+  },
+  {
+    "id": "lightingluminol",
+    "name": "LightingLuminol",
+    "family": "paper",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "https://github.com/Luminol-Custom-Archived/LightingLuminol"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "Архив (Luminol-Custom-Archived/LightingLuminol, 11.07.2026), релизов нет; jar-ы только в maven repo.bacteriawa.com.",
+    "docs": "https://github.com/Luminol-Custom-Archived/LightingLuminol"
+  },
+  {
+    "id": "tentacles",
+    "name": "Tentacles",
+    "family": "paper",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "GitHub search: tentacles"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "Публичного ядра с таким именем не найдено. Не подтверждено.",
+    "docs": "GitHub search: tentacles"
+  },
+  {
+    "id": "kettles",
+    "name": "Kettles",
+    "family": "other",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "https://github.com/KettleFoundation/Kettle"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "KettleFoundation/Kettle — архив с 23.03.2021 (форк Spigot 1.8.8), релизов нет.",
+    "docs": "https://github.com/KettleFoundation/Kettle"
+  },
+  {
+    "id": "cauldron",
+    "name": "Cauldron",
+    "family": "hybrid",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "https://github.com/CauldronMC/Cauldron (404)"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "Оригинальный Cauldron (MinecraftForge/Cauldron) удалён; остались форки. Древний 1.7.10-гибрид.",
+    "docs": "https://github.com/CauldronMC/Cauldron (404)"
+  },
+  {
+    "id": "kcauldron",
+    "name": "KCauldron",
+    "family": "hybrid",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "https://github.com/djoveryde/KCauldron"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "djoveryde/KCauldron: последний push 30.10.2015, релизов нет. 1.7.10-гибрид.",
+    "docs": "https://github.com/djoveryde/KCauldron"
+  },
+  {
+    "id": "thermos",
+    "name": "Thermos",
+    "family": "hybrid",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "https://github.com/CyberdyneCC/Thermos"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "CyberdyneCC/Thermos — архив с 22.08.2017, 1.7.10-гибрид. Есть форк MCImaginarium/Thermos (архив 2020).",
+    "docs": "https://github.com/CyberdyneCC/Thermos"
+  },
+  {
+    "id": "kibblepatcher",
+    "name": "KibblePatcher",
+    "family": "spigot",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "https://github.com/KibbleLands/KibblePatcher"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "KibbleLands/KibblePatcher — не ядро, а патчер бренда/paperclip (MIT, 2021). Для запуска сервера не используется.",
+    "docs": "https://github.com/KibbleLands/KibblePatcher"
+  },
+  {
+    "id": "multipaper",
+    "name": "MultiPaper",
+    "family": "paper",
+    "sourceType": "none",
+    "status": "stale",
+    "source": {
+      "url": "https://api.multipaper.io/v2/projects/multipaper"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "СЮРПРИЗ: у MultiPaper свой API в стиле старого Paper v2 — единственный такой живой (v2 у PaperMC уже отдаёт 410). Последний билд 60 для 1.20.1 от 21.05.2025, новых версий MC нет. Есть ещё master-jar…",
+    "docs": "https://api.multipaper.io/v2/projects/multipaper"
+  },
+  {
+    "id": "pufferfish-plus",
+    "name": "Pufferfish+",
+    "family": "paper",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "GitHub: нет проекта"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "Отдельного проекта «Pufferfish+» не существует — это, судя по всему, устное название Pufferfish (или Pufferfish-Purpur). Считать ошибкой в списке.",
+    "docs": "GitHub: нет проекта"
+  },
+  {
+    "id": "keyi",
+    "name": "KeYi",
+    "family": "paper",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "GitHub search: keyi"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "Серверного ядра KeYi не найдено (поиск выдаёт Leaf и посторонние проекты). Не подтверждено.",
+    "docs": "GitHub search: keyi"
+  },
+  {
+    "id": "mint",
+    "name": "Mint",
+    "family": "paper",
+    "sourceType": "none",
+    "status": "dead",
+    "source": {
+      "url": "GitHub search: mint"
+    },
+    "versions": {},
+    "artifact": {
+      "template": ""
+    },
+    "checksum": {
+      "algo": "none",
+      "where": "none"
+    },
+    "java": "minecraft",
+    "noGui": true,
+    "notes": "Серверного ядра Mint не найдено (только Mintlin, экспериментальный 1.20.2, и нерелевантные). Не подтверждено.",
+    "docs": "GitHub search: mint"
   }
 ]

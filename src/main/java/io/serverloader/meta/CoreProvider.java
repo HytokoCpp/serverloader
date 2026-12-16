@@ -23,6 +23,14 @@ public interface CoreProvider {
      */
     CoreArtifact resolve(String version, String build);
 
+    /**
+     * Канал сборки (STABLE/ALPHA/BETA) важен только для источников вроде PaperMC:
+     * по умолчанию берётся STABLE, альфа — только по явному запросу пользователя.
+     */
+    default CoreArtifact resolve(String version, String build, String channel) {
+        return resolve(version, build);
+    }
+
     default String latestVersion() {
         return listVersions().stream().findFirst()
                 .orElseThrow(() -> new IllegalStateException("Источник " + id() + " не отдал ни одной версии"));

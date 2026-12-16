@@ -47,7 +47,8 @@ public final class ServerInstaller {
             String java,
             Memory memory,
             boolean acceptEula,
-            String motd) {
+            String motd,
+            String channel) {
     }
 
     public record Result(ServerManifest manifest, ServerLayout layout, CoreArtifact artifact, boolean changed) {
@@ -63,7 +64,7 @@ public final class ServerInstaller {
         CoreProvider provider = providers.get(request.core());
         CoreDefinition definition = provider.definition();
         String version = resolveVersion(provider, request.version());
-        CoreArtifact artifact = provider.resolve(version, request.build());
+        CoreArtifact artifact = provider.resolve(version, request.build(), request.channel());
         System.out.println("Ядро: " + definition.name() + " " + artifact.version()
                 + (artifact.build() == null ? "" : " build " + artifact.build())
                 + ", нужна Java " + artifact.javaMajor());
@@ -100,7 +101,7 @@ public final class ServerInstaller {
         }
         CoreProvider provider = providers.get(manifest.core().id());
         CoreDefinition definition = provider.definition();
-        CoreArtifact artifact = provider.resolve(manifest.core().version(), build);
+        CoreArtifact artifact = provider.resolve(manifest.core().version(), build, null);
 
         boolean sameBuild = artifact.build() == null
                 ? manifest.core().build() == null
@@ -133,7 +134,9 @@ public final class ServerInstaller {
             return layout.jarFile(FABRIC_LAUNCH_JAR);
         }
         Path jar = layout.jarFile(JAR_FILE);
-        downloader.fetchAndInstall(artifact.url(), artifact.checksum(), artifact.fileName(), cache, jar);
+        Path cached = downloader.fetch(artifact.url(), artifact.checksum(), artifact.fileName(), cache);
+        requireJar(cached, artifact);
+        downloader.install(cached, jar);
         System.out.println("Ядро установлено: " + jar);
         return jar;
     }
@@ -173,7 +176,19 @@ public final class ServerInstaller {
             throw new ServerLoaderException("Инсталлятор Fabric не создал "
                     + FABRIC_LAUNCH_JAR + " в " + layout.dir());
         }
+        requireJar(layout.jarFile(FABRIC_LAUNCH_JAR), artifact);
         System.out.println("Fabric установлен: " + layout.jarFile(FABRIC_LAUNCH_JAR));
+    }
+
+    /** GitHub и Jenkins иногда отдают LFS-указатель или zip с маппингами вместо jar. */
+    private static void requireJar(Path file, CoreArtifact artifact) {
+        if (io.serverloader.util.JarCheck.isValidJar(file)) {
+            return;
+        }
+        throw new ServerLoaderException("Скачанный файл не является jar: "
+                + io.serverloader.util.JarCheck.describe(file) + " (ядро " + artifact.fileName() + ")."
+                + "\nИсточник мог отдать Git LFS-указатель, HTML-заглушку или архив без манифеста."
+                + " Файл есть в cache/ — его можно посмотреть глазами.");
     }
 
     public static String jarFileName(CoreArtifact artifact) {

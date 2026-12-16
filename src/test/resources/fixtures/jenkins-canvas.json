@@ -1,0 +1,38 @@
+{
+  "_class": "hudson.model.FreeStyleProject",
+  "builds": [
+    {
+      "_class": "hudson.model.FreeStyleBuild",
+      "artifacts": [
+        {
+          "fileName": "canvas-build.1065.jar",
+          "relativePath": "canvas-server/build/libs/canvas-build.1065.jar"
+        }
+      ],
+      "number": 1065,
+      "result": "SUCCESS"
+    },
+    {
+      "_class": "hudson.model.FreeStyleBuild",
+      "artifacts": [
+        {
+          "fileName": "canvas-build.1064.jar",
+          "relativePath": "canvas-server/build/libs/canvas-build.1064.jar"
+        }
+      ],
+      "number": 1064,
+      "result": "SUCCESS"
+    },
+    {
+      "_class": "hudson.model.FreeStyleBuild",
+      "artifacts": [
+        {
+          "fileName": "canvas-build.1063.jar",
+          "relativePath": "canvas-server/build/libs/canvas-build.1063.jar"
+        }
+      ],
+      "number": 1063,
+      "result": "SUCCESS"
+    }
+  ]
+}

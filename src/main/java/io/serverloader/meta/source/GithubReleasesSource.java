@@ -153,7 +153,8 @@ public final class GithubReleasesSource implements CoreProvider {
             if (Json.boolValue(release, "draft", false)) {
                 continue;
             }
-            if (Json.boolValue(release, "prerelease", false)) {
+            boolean includePrerelease = !"false".equalsIgnoreCase(definition.versions().prerelease());
+            if (!includePrerelease && Json.boolValue(release, "prerelease", false)) {
                 continue;
             }
             String tag = Json.requiredString(release, "tag_name");

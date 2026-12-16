@@ -26,18 +26,23 @@ public final class CoresCommand implements Runnable {
         @Option(names = "--family", paramLabel = "<family>", description = "Только одно семейство")
         String family;
 
+        @Option(names = "--available", description = "Скрыть недоступные и требующие сборки")
+        boolean onlyAvailable;
+
         @Override
         public Integer call() {
-            List<CoreDefinition> definitions = services().providers().catalog().all();
+            List<CoreDefinition> definitions = services().providers().catalog().all().stream()
+                    .filter(definition -> !onlyAvailable || definition.available())
+                    .toList();
             List<String> headers = List.of("ID", "НАЗВАНИЕ", "СЕМЕЙСТВО", "СТАТУС", "ИСТОЧНИК", "ПОСЛЕДНЯЯ");
             List<List<String>> rows = new ArrayList<>();
             for (CoreDefinition definition : definitions) {
                 if (family != null && !family.equalsIgnoreCase(definition.family())) {
                     continue;
                 }
-                String status = definition.requiresBuild() ? "требует сборки" : "доступно";
+                String status = definition.status().label();
                 String latest = "-";
-                if (!definition.requiresBuild()) {
+                if (definition.available()) {
                     try {
                         latest = services().providers().get(definition.id()).latestVersion();
                     } catch (RuntimeException e) {
@@ -73,9 +78,10 @@ public final class CoresCommand implements Runnable {
         public Integer call() {
             CoreProvider provider = services().providers().get(core);
             CoreDefinition definition = provider.definition();
-            if (definition.requiresBuild()) {
-                throw new ServerLoaderException(definition.name() + " собирается BuildTools — готовых jar нет."
-                        + "\nСписок версий игры: serverloader cores versions vanilla");
+            if (!definition.available()) {
+                throw new ServerLoaderException(definition.name() + " недоступен: "
+                        + (definition.notes() == null ? "нет источника" : definition.notes())
+                        + "\nСписок рабочих ядер: serverloader cores list --available");
             }
             List<String> versions = provider.listVersions();
             int limit = all ? versions.size() : Math.min(20, versions.size());
