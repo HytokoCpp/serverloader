@@ -40,7 +40,7 @@ public final class JavaRequirement {
 
     public static int forVelocity(String version) {
         if (version != null && Versions.isAtLeast(version, "4.0")) {
-            return 21;
+            return 25;
         }
         return 17;
     }

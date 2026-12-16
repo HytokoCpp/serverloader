@@ -19,6 +19,6 @@ class JavaRequirementTest {
     @Test
     void velocityUsesOwnTable() {
         assertEquals(17, JavaRequirement.forVelocity("3.4.0"));
-        assertEquals(21, JavaRequirement.forVelocity("4.4.1"));
+        assertEquals(25, JavaRequirement.forVelocity("4.4.1"));
     }
 }
