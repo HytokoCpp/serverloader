@@ -265,7 +265,7 @@
       "algo": "sha256",
       "where": "response"
     },
-    "java": "proxy",
+    "java": 17,
     "noGui": false,
     "notes": "проверено 2026-12-16: стартует и слушает 25577; проект закрыт (EOL), модули команд качаются с мёртвого v2 API и не ставятся",
     "docs": "https://docs.papermc.io/waterfall",
@@ -292,7 +292,7 @@
       "algo": "sha256",
       "where": "response"
     },
-    "java": "proxy",
+    "java": 17,
     "noGui": false,
     "notes": "проверено 2026-12-16; прокси на старых версиях, файл лежит в downloads.application",
     "docs": "https://github.com/PaperMC/Travertine",

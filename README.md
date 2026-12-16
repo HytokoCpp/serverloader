@@ -35,7 +35,7 @@ Russian; the code and documentation are in English.
 build/install/ServerLoader/bin/serverloader --help
 ```
 
-`./gradlew test` runs 164 tests and does not need the network: API responses are checked in under
+`./gradlew test` runs 165 tests and does not need the network: API responses are checked in under
 `src/test/resources/fixtures`. Gradle comes from the wrapper, nothing has to be installed.
 
 ## Install

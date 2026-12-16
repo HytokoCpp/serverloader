@@ -93,6 +93,14 @@ class CoreCatalogTest {
     }
 
     @Test
+    void bungeeFamilyUsesJava17EvenWithCalendarVersions() {
+        assertEquals(17, catalog().require("bungeecord").javaRequirement().resolve("26.1"));
+        assertEquals(17, catalog().require("waterfall").javaRequirement().resolve("26.1"));
+        assertEquals(17, catalog().require("travertine").javaRequirement().resolve("1.16"));
+        assertEquals(25, catalog().require("velocity").javaRequirement().resolve("4.4.1"));
+    }
+
+    @Test
     void sourceTypesAreImplemented() {
         for (CoreDefinition core : catalog().all()) {
             assertTrue(SourceType.require(core.sourceType().id()) == core.sourceType());
