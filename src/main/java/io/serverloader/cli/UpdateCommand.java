@@ -23,6 +23,10 @@ public final class UpdateCommand extends BaseCommand implements Callable<Integer
     public Integer call() {
         ServerRegistry.Entry entry = requireManagedServer(name);
         ServerManifest manifest = entry.manifest();
+        if (manifest.isAdopted()) {
+            throw new ServerLoaderException("Сервер " + name + " принят через adopt: update не меняет"
+                    + " чужой jar ядра. Обновление ядра — вручную в " + entry.layout().dir());
+        }
         ServerInstaller installer = services().installer();
         ServerInstaller.Result result = installer.update(entry.layout(), manifest, build);
 

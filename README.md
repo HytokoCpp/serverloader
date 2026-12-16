@@ -5,7 +5,7 @@
 Console tool for Minecraft servers. It creates a server directory, downloads the server core,
 installs the JDK that core needs and runs the server with it.
 
-The catalog lists the whole audited set of Minecraft server cores (88 entries) with their status.
+The catalog lists the audited set of Minecraft server cores (67 entries) with their status; 22 entries that never existed or were not server cores were removed after a second check.
 Ready-made jars are downloaded and installed directly: vanilla, paper, folia, purpur, leaf, leaves,
 gale, canvas, lophine, pufferfish, nanolimbo, spongevanilla, mohist, youer, cardboard, bungeecord,
 fabric, velocity, waterfall, travertine, arclight and crucible. Installer cores are set up by their
@@ -35,7 +35,7 @@ Russian; the code and documentation are in English.
 build/install/ServerLoader/bin/serverloader --help
 ```
 
-`./gradlew test` runs 143 tests and does not need the network: API responses are checked in under
+`./gradlew test` runs 164 tests and does not need the network: API responses are checked in under
 `src/test/resources/fixtures`. Gradle comes from the wrapper, nothing has to be installed.
 
 ## Install
@@ -85,12 +85,16 @@ A server started with `restart` runs in the background and writes to `servers/<n
 Other commands:
 
 ```bash
+serverloader adopt /srv/mc                    # ready folder: only server.json is created
 serverloader update survival                  # new build of the core, world and configs untouched
 serverloader stop survival                    # SIGTERM, wait, then SIGKILL
 serverloader status survival                  # pid and profile from the pid file
 serverloader profiles add survival prod --memory 4G --java 25
 serverloader run survival --profile prod
 serverloader eula accept survival             # if create was called without --accept-eula
+serverloader backup create survival --keep 5   # world, configs, plugins, mods in one zip
+serverloader backup list survival
+serverloader backup restore survival 20261216-074622-432.zip
 serverloader java install 21
 serverloader cores list                        # catalog: id, status, source
 serverloader cores list --available            # only what can be downloaded right now
@@ -106,12 +110,31 @@ serverloader doctor                           # java, permissions, disk, ports, 
 ~/.serverloader/
 ├── javas/25/          JDKs installed by the tool
 ├── servers/survival/  servers
+├── backups/survival/  zip backups: world, configs, plugins, mods
 ├── cache/             downloaded and verified jars
+├── adopted.json       adopted servers whose folders are outside servers/
 └── config.json        {"schema": 1, "defaultJava": 25}
 ```
 
 A server directory holds `server.jar`, `server.json` (core, checksum, profiles), `server.properties`,
 `eula.txt` and `logs/`. `create --dir /srv/mc` puts a server outside the home directory.
+
+`adopt <path>` connects a server that was installed by hand. It reads the core and version from the
+folder itself: Forge/NeoForge version directories and `*_args.txt`, `fabric-server-launch.jar` plus
+`libraries/net/{fabricmc,legacyfabric}`, `quilt-server-launch.jar`, `META-INF/versions.list` of
+Paper-family and Spigot/CraftBukkit bundlers, pom files (BungeeCord, Waterfall, Travertine, old
+Spigot), jar manifests (Velocity, SpongeVanilla, Mohist, Youer, Arclight, Crucible), `version.json`,
+and `fabric.mod.json` (Cardboard). Only `server.json` is written; existing worlds, configs and jars
+are not moved or changed. If something is not recognised, adopt prints what it found and asks for
+`--core`/`--version` instead of guessing. `update` refuses adopted servers: the tool does not rewrite
+someone else's core jar.
+
+`backup create <name> [--keep 5]` writes a streaming zip with the world, configs, plugins and mods;
+logs, cache, downloaded libraries, the core jar and `server.json` are excluded. Inside the archive
+`backup-manifest.json` keeps the core version, profile, file count, size and a sha256 of the content.
+`backup restore <name> <file>` refuses a running server, makes a backup of the current state, verifies
+the archive and swaps the folder through a temporary directory; logs, cache, libraries, the core jar
+and `server.json` stay as they are.
 
 Java for a run is chosen in this order: `--java`, the requirement of the core, `defaultJava` from
 `config.json`, the newest JDK in `javas/`, then `java` from `PATH`.

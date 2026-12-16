@@ -6,7 +6,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -17,6 +19,10 @@ public final class ServerRegistry {
 
         public boolean managed() {
             return manifest != null && ServerManifest.MANAGED_BY.equals(manifest.managedBy());
+        }
+
+        public boolean adopted() {
+            return manifest != null && manifest.isAdopted();
         }
 
         public boolean running() {
@@ -31,20 +37,32 @@ public final class ServerRegistry {
     }
 
     public List<Entry> all() {
-        List<Entry> entries = new ArrayList<>();
+        Map<Path, Entry> entries = new LinkedHashMap<>();
         Path serversDir = home.serversDir();
-        if (!Files.isDirectory(serversDir)) {
-            return entries;
+        if (Files.isDirectory(serversDir)) {
+            try (Stream<Path> dirs = Files.list(serversDir)) {
+                dirs.filter(Files::isDirectory)
+                        .filter(dir -> !dir.getFileName().toString().startsWith("."))
+                        .forEach(dir -> entries.put(normalized(dir), entry(dir)));
+            } catch (IOException ignored) {
+                // список всё равно покажет то, что успели прочитать
+            }
         }
-        try (Stream<Path> dirs = Files.list(serversDir)) {
-            dirs.filter(Files::isDirectory)
-                    .filter(dir -> !dir.getFileName().toString().startsWith("."))
-                    .forEach(dir -> entries.add(entry(dir)));
-        } catch (IOException e) {
-            return entries;
+        for (AdoptedIndex.Entry adopted : AdoptedIndex.load(home).entries()) {
+            Path dir = adopted.dir();
+            if (!Files.isDirectory(dir)) {
+                continue;
+            }
+            if (entries.containsKey(normalized(dir))) {
+                continue;
+            }
+            ServerLayout layout = ServerLayout.of(dir);
+            ServerManifest manifest = readManifest(layout);
+            entries.put(normalized(dir), new Entry(adopted.name(), layout, manifest));
         }
-        entries.sort(Comparator.comparing(Entry::name));
-        return entries;
+        List<Entry> result = new ArrayList<>(entries.values());
+        result.sort(Comparator.comparing(Entry::name));
+        return result;
     }
 
     public List<Entry> managed() {
@@ -69,20 +87,36 @@ public final class ServerRegistry {
         if (direct.isAbsolute() || nameOrPath.contains("/") || nameOrPath.contains("\\")) {
             return ServerLayout.of(direct);
         }
-        return ServerLayout.of(home.serverDir(nameOrPath));
+        ServerLayout inHome = ServerLayout.of(home.serverDir(nameOrPath));
+        if (Files.isDirectory(inHome.dir())) {
+            return inHome;
+        }
+        return AdoptedIndex.load(home).find(nameOrPath)
+                .map(ServerLayout::of)
+                .orElse(inHome);
     }
 
     private Entry entry(Path dir) {
         ServerLayout layout = ServerLayout.of(dir);
-        ServerManifest manifest = null;
-        if (ServerManifest.exists(layout.manifestFile())) {
-            try {
-                manifest = ServerManifest.read(layout.manifestFile());
-            } catch (RuntimeException e) {
-                manifest = null;
-            }
+        ServerManifest manifest = readManifest(layout);
+        String name = manifest != null && manifest.name() != null && !manifest.name().isBlank()
+                ? manifest.name() : dir.getFileName().toString();
+        return new Entry(name, layout, manifest);
+    }
+
+    private ServerManifest readManifest(ServerLayout layout) {
+        if (!ServerManifest.exists(layout.manifestFile())) {
+            return null;
         }
-        return new Entry(dir.getFileName().toString(), layout, manifest);
+        try {
+            return ServerManifest.read(layout.manifestFile());
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    private static Path normalized(Path dir) {
+        return dir.toAbsolutePath().normalize();
     }
 
     public List<ServerPropertiesProbe> probes() {

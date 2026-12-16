@@ -3,6 +3,9 @@ package io.serverloader.run;
 import io.serverloader.cli.ServerLoaderException;
 import io.serverloader.server.RunningInfo;
 import io.serverloader.server.ServerLayout;
+import io.serverloader.server.ServerManifest;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 
@@ -26,14 +29,50 @@ public final class ProcessControl {
     }
 
     public static boolean isRunning(ServerLayout layout) {
-        return RunningInfo.read(layout)
-                .map(info -> info.matchesRunningServer(layout.dir()))
-                .orElse(false);
+        return info(layout).isPresent();
     }
 
+    /** Сначала pid-файл утилиты, потом поиск процесса по командной строке (сервер принят через adopt). */
     public static Optional<RunningInfo> info(ServerLayout layout) {
-        return RunningInfo.read(layout)
+        Optional<RunningInfo> recorded = RunningInfo.read(layout)
                 .filter(running -> running.matchesRunningServer(layout.dir()));
+        if (recorded.isPresent()) {
+            return recorded;
+        }
+        return scanByCommandLine(layout);
+    }
+
+    private static Optional<RunningInfo> scanByCommandLine(ServerLayout layout) {
+        Path dir = layout.dir().toAbsolutePath().normalize();
+        String jar = launchJar(layout);
+        if (jar == null) {
+            return Optional.empty();
+        }
+        String marker = dir.resolve(jar).toString();
+        long self = ProcessHandle.current().pid();
+        return ProcessHandle.allProcesses()
+                .filter(process -> process.pid() != self && process.isAlive())
+                .filter(process -> process.info().commandLine()
+                        .map(command -> command.contains(marker))
+                        .orElse(false))
+                .findFirst()
+                .map(process -> new RunningInfo(process.pid(), null, jar, null,
+                        process.info().commandLine().orElse("")));
+    }
+
+    private static String launchJar(ServerLayout layout) {
+        if (Files.isRegularFile(layout.manifestFile())) {
+            try {
+                String jar = ServerManifest.read(layout.manifestFile()).jarFile();
+                if (jar != null && !jar.contains("/") && !jar.contains("\\")) {
+                    return jar;
+                }
+                return null;
+            } catch (RuntimeException e) {
+                return "server.jar";
+            }
+        }
+        return "server.jar";
     }
 
     public static StopResult stop(ServerLayout layout) {

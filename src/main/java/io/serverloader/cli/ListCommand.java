@@ -14,7 +14,7 @@ public final class ListCommand extends BaseCommand implements Callable<Integer> 
     @Override
     public Integer call() {
         List<ServerRegistry.Entry> entries = services().registry().all();
-        List<String> headers = List.of("ИМЯ", "ЯДРО", "ВЕРСИЯ", "BUILD", "JAVA", "ПРОФИЛЬ", "СТАТУС");
+        List<String> headers = List.of("ИМЯ", "ИСТОЧНИК", "ЯДРО", "ВЕРСИЯ", "BUILD", "JAVA", "ПРОФИЛЬ", "СТАТУС");
         List<List<String>> rows = new ArrayList<>();
         List<String> unmanaged = new ArrayList<>();
         for (ServerRegistry.Entry entry : entries) {
@@ -25,6 +25,7 @@ public final class ListCommand extends BaseCommand implements Callable<Integer> 
             var manifest = entry.manifest();
             rows.add(List.of(
                     entry.name(),
+                    entry.adopted() ? "принят" : "наш",
                     manifest.core() == null ? "-" : manifest.core().id(),
                     manifest.core() == null ? "-" : manifest.core().version(),
                     manifest.core() == null ? "-" : manifest.core().buildOrDash(),

@@ -25,11 +25,14 @@ public record ServerManifest(
         Instant created,
         Instant updated,
         String defaultProfile,
-        Map<String, Profile> profiles) {
+        Map<String, Profile> profiles,
+        String status) {
 
     public static final int CURRENT_SCHEMA = 1;
     public static final String MANAGED_BY = "serverloader";
     public static final String FILE_NAME = "server.json";
+    public static final String STATUS_MANAGED = "managed";
+    public static final String STATUS_ADOPTED = "adopted";
 
     public record Core(String id, String version, String build) {
 
@@ -47,6 +50,23 @@ public record ServerManifest(
         if (schema <= 0) {
             schema = CURRENT_SCHEMA;
         }
+        status = status == null || status.isBlank() ? STATUS_MANAGED : status;
+    }
+
+    public boolean isAdopted() {
+        return STATUS_ADOPTED.equals(status);
+    }
+
+    /** Сервер, поставленный не утилитой: core, version и файл запуска найдены в готовой папке. */
+    public static ServerManifest adopted(String name, String coreId, String version, String build,
+                                          String jarFile, Profile profile) {
+        Instant now = Instant.now();
+        Map<String, Profile> profiles = new LinkedHashMap<>();
+        profiles.put(Profile.DEFAULT_NAME, profile);
+        return new ServerManifest(CURRENT_SCHEMA, MANAGED_BY, name,
+                new Core(coreId, version, build),
+                new Jar(jarFile, "none", ""),
+                now, now, Profile.DEFAULT_NAME, profiles, STATUS_ADOPTED);
     }
 
     public static ServerManifest create(String name, String coreId, String version, String build,
@@ -57,7 +77,7 @@ public record ServerManifest(
         return new ServerManifest(CURRENT_SCHEMA, MANAGED_BY, name,
                 new Core(coreId, version, build),
                 new Jar(jarFile, algo, checksum),
-                now, now, Profile.DEFAULT_NAME, profiles);
+                now, now, Profile.DEFAULT_NAME, profiles, STATUS_MANAGED);
     }
 
     public static ServerManifest read(Path file) {
@@ -74,19 +94,19 @@ public record ServerManifest(
 
     public ServerManifest withCore(Core newCore) {
         return new ServerManifest(schema, managedBy, name, newCore, jar, created, Instant.now(),
-                defaultProfile, profiles);
+                defaultProfile, profiles, status);
     }
 
     public ServerManifest withJar(Jar newJar) {
         return new ServerManifest(schema, managedBy, name, core, newJar, created, Instant.now(),
-                defaultProfile, profiles);
+                defaultProfile, profiles, status);
     }
 
     public ServerManifest withProfile(String profileName, Profile profile) {
         Map<String, Profile> updated = new LinkedHashMap<>(profiles);
         updated.put(profileName, profile);
         return new ServerManifest(schema, managedBy, name, core, jar, created, Instant.now(),
-                defaultProfile, updated);
+                defaultProfile, updated, status);
     }
 
     public ServerManifest withoutProfile(String profileName) {
@@ -97,7 +117,7 @@ public record ServerManifest(
             newDefault = updated.keySet().stream().findFirst().orElse(Profile.DEFAULT_NAME);
         }
         return new ServerManifest(schema, managedBy, name, core, jar, created, Instant.now(),
-                newDefault, updated);
+                newDefault, updated, status);
     }
 
     public ServerManifest withDefaultProfile(String profileName) {
@@ -105,7 +125,7 @@ public record ServerManifest(
             throw new ServerLoaderException("Профиля '" + profileName + "' нет у сервера " + name);
         }
         return new ServerManifest(schema, managedBy, name, core, jar, created, Instant.now(),
-                profileName, profiles);
+                profileName, profiles, status);
     }
 
     public Profile profile(String requested) {
@@ -154,6 +174,7 @@ public record ServerManifest(
         json.addProperty("created", created == null ? null : created.toString());
         json.addProperty("updated", updated == null ? null : updated.toString());
         json.addProperty("defaultProfile", defaultProfile);
+        json.addProperty("status", status);
         JsonObject profilesJson = new JsonObject();
         profiles.forEach((key, profile) -> profilesJson.add(key, profile.toJson()));
         json.add("profiles", profilesJson);
@@ -196,7 +217,8 @@ public record ServerManifest(
                 parseInstant(Json.string(json, "created")),
                 parseInstant(Json.string(json, "updated")),
                 Json.string(json, "defaultProfile"),
-                profiles);
+                profiles,
+                Json.string(json, "status"));
     }
 
     private static Instant parseInstant(String value) {

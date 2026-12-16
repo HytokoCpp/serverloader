@@ -16,12 +16,16 @@ import picocli.CommandLine.Option;
                 Примеры:
                   serverloader setup
                   serverloader create survival --core paper --version latest --accept-eula
+                  serverloader adopt /srv/mc
+                  serverloader backup create survival
                   serverloader run survival
                   serverloader list
                   serverloader java install 21
                 """,
         subcommands = {
                 CreateCommand.class,
+                AdoptCommand.class,
+                BackupCommand.class,
                 RunCommand.class,
                 StopCommand.class,
                 RestartCommand.class,
