@@ -27,26 +27,39 @@ Russian; the code and documentation are in English.
 - Network access to Mojang, PaperMC, Purpur, Fabric, Forge/NeoForge, Quilt, LegacyFabric,
   SpigotMC (for BuildTools), Adoptium and Modrinth APIs. BuildTools also needs `git` in PATH.
 
-## Build
+## Install
+
+Download the latest release from
+[Releases](https://github.com/HytokoCpp/serverloader/releases/latest) and unpack it; no build is
+needed. The zip and tar contain the launchers and the libraries: use
+`serverloader-0.1.0.zip` on Windows or as a portable folder, `serverloader-0.1.0.tar` on Linux/macOS.
+The standalone `serverloader-0.1.0-all.jar` runs with `java -jar` when the tool itself needs Java 21+.
+
+```bash
+tar -xf serverloader-0.1.0.tar -C /opt
+ln -s /opt/serverloader-0.1.0/bin/serverloader /usr/local/bin/serverloader
+serverloader setup
+serverloader --version
+```
+
+On Windows unpack the zip and run `bin\serverloader.bat setup`. The release archive is built with
+the commit hash and the `release` marker in `--version`; a build from source prints its own short
+commit or `dev`.
+
+`bin/serverloader` and `bin/serverloader.sh` look for Java in `<home>/javas` first and then in `PATH`;
+`bin/serverloader.bat` does the same on Windows.
+
+## Build from source
 
 ```bash
 ./gradlew build          # compile, run tests, build distributions
 ./gradlew installDist    # unpacked distribution in build/install/serverloader
 build/install/serverloader/bin/serverloader --help
+./gradlew fatJar         # one executable jar in build/libs
 ```
 
-`./gradlew test` runs 237 tests and does not need the network: API responses are checked in under
+`./gradlew test` runs 240 tests and does not need the network: API responses are checked in under
 `src/test/resources/fixtures`. Gradle comes from the wrapper, nothing has to be installed.
-
-## Install
-
-```bash
-cp -R build/install/serverloader /opt/serverloader
-ln -s /opt/serverloader/bin/serverloader /usr/local/bin/serverloader
-```
-
-`bin/serverloader` and `bin/serverloader.sh` look for Java in `<home>/javas` first and then in `PATH`;
-`bin/serverloader.bat` does the same on Windows.
 
 ## Usage
 

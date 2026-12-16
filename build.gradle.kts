@@ -4,7 +4,20 @@ plugins {
 }
 
 group = "io.serverloader"
-version = "0.1.0-SNAPSHOT"
+version = "0.1.0"
+
+base {
+    archivesName.set("serverloader")
+}
+
+val gitCommit: String = try {
+    providers.exec {
+        commandLine("git", "rev-parse", "--short", "HEAD")
+    }.standardOutput.asText.get().trim()
+} catch (e: Exception) {
+    "unknown"
+}
+val releaseChannel: String = if (System.getenv("SERVERLOADER_RELEASE") == "true") "release" else "dev"
 
 repositories {
     mavenCentral()
@@ -64,6 +77,37 @@ distributions {
             }
         }
     }
+}
+
+tasks.processResources {
+    inputs.property("version", version.toString())
+    inputs.property("commit", gitCommit)
+    inputs.property("channel", releaseChannel)
+    filesMatching("build-info.properties") {
+        expand(
+            "version" to version.toString(),
+            "commit" to gitCommit,
+            "channel" to releaseChannel,
+        )
+    }
+}
+
+val fatJar by tasks.registering(Jar::class) {
+    group = "build"
+    description = "Собирает один исполняемый jar со всеми зависимостями"
+    archiveClassifier.set("all")
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    manifest {
+        attributes["Main-Class"] = "io.serverloader.cli.ServerLoaderCli"
+    }
+    from(sourceSets.main.get().output)
+    dependsOn(configurations.runtimeClasspath)
+    from({
+        configurations.runtimeClasspath.get()
+            .filter { it.name.endsWith(".jar") }
+            .map { zipTree(it) }
+    })
+    exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA")
 }
 
 tasks.test {

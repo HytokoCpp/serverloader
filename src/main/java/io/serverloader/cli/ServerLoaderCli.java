@@ -96,7 +96,7 @@ public final class ServerLoaderCli implements Runnable {
 
         @Override
         public String[] getVersion() {
-            return new String[]{"serverloader " + Version.VERSION};
+            return new String[]{"serverloader " + Version.display()};
         }
     }
 }

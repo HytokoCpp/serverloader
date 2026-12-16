@@ -10,7 +10,7 @@ public final class Main {
     }
 
     public static void main(String[] args) {
-        System.out.println("ServerLoader " + Version.VERSION);
+        System.out.println("ServerLoader " + Version.display());
         System.out.println("Команды CLI ещё не подключены. См. README.md.");
     }
 }
