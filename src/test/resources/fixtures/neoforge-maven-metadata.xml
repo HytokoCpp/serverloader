@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<metadata>
+  <groupId>net.neoforged</groupId>
+  <artifactId>neoforge</artifactId>
+  <versioning>
+    <versions>
+      <version>0.25w14craftmine.3-beta</version>
+      <version>20.4.250</version>
+      <version>20.4.253</version>
+      <version>21.0.167</version>
+      <version>21.4.160</version>
+      <version>21.4.161</version>
+      <version>26.1.0.0-alpha.1+snapshot-1</version>
+      <version>26.1.1.1</version>
+      <version>26.1.2.130</version>
+      <version>26.4.0.33-beta</version>
+      <version>26.4.0.34-beta</version>
+    </versions>
+  </versioning>
+</metadata>

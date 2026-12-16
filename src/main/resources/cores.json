@@ -557,83 +557,106 @@
     "name": "Forge",
     "family": "modloader",
     "sourceType": "forge-installer",
-    "status": "build",
+    "status": "alive",
     "source": {
-      "url": "https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json"
+      "kind": "forge",
+      "url": "https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json",
+      "metadataUrl": "https://maven.minecraftforge.net/net/minecraftforge/forge/maven-metadata.xml",
+      "maven": "https://maven.minecraftforge.net/net/minecraftforge/forge"
     },
     "versions": {
-      "url": "https://launchermeta.mojang.com/mc/game/version_manifest_v2.json"
+      "url": "https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json"
     },
     "artifact": {
-      "template": ""
+      "template": "{maven}/{version}-{build}/forge-{version}-{build}-installer.jar",
+      "fileName": "forge-{version}-{build}-installer.jar"
     },
     "checksum": {
-      "algo": "none",
-      "where": "none"
+      "algo": "sha1",
+      "where": "sidecar",
+      "suffix": ".sha1"
     },
     "java": "minecraft",
     "noGui": true,
-    "notes": "Инсталлятор Forge обязателен: качает libraries и создаёт run.sh. Прямого server.jar нет — пока не поддерживается.",
-    "docs": "https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json"
+    "notes": "проверено 2026-12-16 на 26.4 (67.0.6): инсталлятор --installServer (около минуты), запуск через forge-26.4-67.0.6-shim.jar, старт и Ctrl-C; версии из promotions_slim (recommended, иначе latest), сборки из maven-metadata",
+    "docs": "https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json",
+    "install": "forge_installer"
   },
   {
     "id": "neoforge",
     "name": "NeoForge",
     "family": "modloader",
     "sourceType": "forge-installer",
-    "status": "build",
+    "status": "alive",
     "source": {
-      "url": "https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml"
+      "kind": "neoforge",
+      "url": "https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml",
+      "maven": "https://maven.neoforged.net/releases/net/neoforged/neoforge"
     },
     "versions": {
-      "url": "https://launchermeta.mojang.com/mc/game/version_manifest_v2.json"
+      "url": "https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml"
     },
     "artifact": {
-      "template": ""
+      "template": "{maven}/{build}/neoforge-{build}-installer.jar",
+      "fileName": "neoforge-{build}-installer.jar"
     },
     "checksum": {
-      "algo": "none",
-      "where": "none"
+      "algo": "sha1",
+      "where": "sidecar",
+      "suffix": ".sha1"
     },
     "java": "minecraft",
     "noGui": true,
-    "notes": "Только инсталлятор NeoForge, готового jar нет — пока не поддерживается.",
-    "docs": "https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml"
+    "notes": "проверено 2026-12-16 на 26.4.0.34-beta: инсталлятор --installServer, запуск через libraries/net/neoforged/neoforge/<ver>/unix_args.txt (java @файл), старт и Ctrl-C; версия игры выводится из версии NeoForge (21.4.161 → 1.21.4, 26.1.2.130 → 26.1.2)",
+    "docs": "https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml",
+    "install": "forge_installer"
   },
   {
     "id": "quilt",
     "name": "Quilt",
     "family": "modloader",
     "sourceType": "fabric",
-    "status": "build",
+    "status": "alive",
     "source": {
-      "url": "https://meta.quiltmc.org/v3/versions/loader"
+      "meta": "https://meta.quiltmc.org/v3",
+      "maven": "https://maven.quiltmc.org/repository/release/org/quiltmc/quilt-installer"
     },
-    "versions": {},
+    "versions": {
+      "url": "https://meta.quiltmc.org/v3/versions/game",
+      "template": "{meta}/versions/loader/{version}"
+    },
     "artifact": {
-      "template": ""
+      "template": "{maven}/{installerVersion}/quilt-installer-{installerVersion}.jar",
+      "fileName": "quilt-installer-{installerVersion}.jar"
     },
     "checksum": {
-      "algo": "none",
-      "where": "none"
+      "algo": "sha1",
+      "where": "sidecar",
+      "suffix": ".sha1"
     },
     "java": "minecraft",
     "noGui": true,
-    "notes": "Лоадер в beta; сервер ставится quilt-installer, а не скачиванием jar — пока не поддерживается.",
-    "docs": "https://meta.quiltmc.org/v3/versions/loader"
+    "notes": "проверено 2026-12-16 на 26.3 (загрузчик 0.30.2): quilt-installer 0.15.1 собирает quilt-server-launch.jar, сервер стартует и штатно останавливается по Ctrl-C; beta-загрузчик — только явным --build",
+    "docs": "https://meta.quiltmc.org/v3/versions/loader",
+    "install": "quilt_installer"
   },
   {
     "id": "legacyfabric",
     "name": "LegacyFabric",
     "family": "modloader",
     "sourceType": "fabric",
-    "status": "build",
+    "status": "alive",
     "source": {
-      "url": "https://meta.legacyfabric.net/v2/versions/loader"
+      "meta": "https://meta.legacyfabric.net/v2",
+      "mojang": "https://launchermeta.mojang.com/mc/game/version_manifest_v2.json"
     },
-    "versions": {},
+    "versions": {
+      "url": "https://meta.legacyfabric.net/v2/versions/game",
+      "template": "{meta}/versions/loader/{version}"
+    },
     "artifact": {
-      "template": ""
+      "template": "{meta}/versions/loader/{version}/{build}/server/json",
+      "fileName": "fabric-server-launch.jar"
     },
     "checksum": {
       "algo": "none",
@@ -641,23 +664,27 @@
     },
     "java": "minecraft",
     "noGui": true,
-    "notes": "meta жива, но готового серверного jar нет: нужен fabric-installer с другим meta — пока не поддерживается.",
-    "docs": "https://meta.legacyfabric.net/v2/versions/loader"
+    "notes": "проверено 2026-12-16: 1.13.2 (загрузчик 0.20.1) и 1.12.2 — оба стартуют и штатно останавливаются. Официальный инсталлятор падает на 1.12.2 и ниже (в профиле lwjgl-platform без базового jar), поэтому профиль сервера раскладывается сам: библиотеки, ванильный server.jar, fabric-server-launch.jar с launch.mainClass",
+    "docs": "https://meta.legacyfabric.net/v2/versions/loader",
+    "install": "profile_installer"
   },
   {
     "id": "spigot",
     "name": "Spigot",
     "family": "spigot",
     "sourceType": "buildtools",
-    "status": "build",
+    "status": "alive",
     "source": {
-      "url": "https://hub.spigotmc.org/jenkins/job/BuildTools/"
+      "url": "https://hub.spigotmc.org/jenkins/job/BuildTools/lastSuccessfulBuild/artifact/target/BuildTools.jar",
+      "compile": "spigot",
+      "versionsMeta": "https://hub.spigotmc.org/versions"
     },
     "versions": {
       "url": "https://launchermeta.mojang.com/mc/game/version_manifest_v2.json"
     },
     "artifact": {
-      "template": ""
+      "template": "{url}",
+      "fileName": "BuildTools.jar"
     },
     "checksum": {
       "algo": "none",
@@ -665,23 +692,27 @@
     },
     "java": "minecraft",
     "noGui": true,
-    "notes": "Собирается BuildTools (5-10 минут, нужен JDK). Готовых бинарников нет из-за DMCA.",
-    "docs": "https://hub.spigotmc.org/jenkins/job/BuildTools/"
+    "notes": "проверено 2026-12-16: сборка 26.4 через BuildTools заняла ~4.5 мин на Apple Silicon, сервер стартует и штатно останавливается; повторный create берёт готовый jar из кэша. Нужны git и Java из диапазона javaVersions версии; готовых бинарников нет из-за DMCA",
+    "docs": "https://hub.spigotmc.org/jenkins/job/BuildTools/",
+    "install": "build_tools"
   },
   {
     "id": "craftbukkit",
     "name": "CraftBukkit",
     "family": "spigot",
     "sourceType": "buildtools",
-    "status": "build",
+    "status": "alive",
     "source": {
-      "url": "https://www.spigotmc.org/wiki/buildtools/"
+      "url": "https://hub.spigotmc.org/jenkins/job/BuildTools/lastSuccessfulBuild/artifact/target/BuildTools.jar",
+      "compile": "craftbukkit",
+      "versionsMeta": "https://hub.spigotmc.org/versions"
     },
     "versions": {
       "url": "https://launchermeta.mojang.com/mc/game/version_manifest_v2.json"
     },
     "artifact": {
-      "template": ""
+      "template": "{url}",
+      "fileName": "BuildTools.jar"
     },
     "checksum": {
       "algo": "none",
@@ -689,21 +720,27 @@
     },
     "java": "minecraft",
     "noGui": true,
-    "notes": "Собирается BuildTools, готовых бинарников нет.",
-    "docs": "https://www.spigotmc.org/wiki/buildtools/"
+    "notes": "проверено 2026-12-16: сборка 1.20.6 (--compile craftbukkit) заняла ~2 мин при прогретых репозиториях и maven-кэше, сервер стартует и штатно останавливается; готовых бинарников нет из-за DMCA, нужны git и Java из диапазона javaVersions версии",
+    "docs": "https://www.spigotmc.org/wiki/buildtools/",
+    "install": "build_tools"
   },
   {
     "id": "arclight",
     "name": "Arclight",
     "family": "hybrid",
     "sourceType": "github-releases",
-    "status": "build",
+    "status": "alive",
     "source": {
-      "repo": "https://github.com/IzzelAliz/Arclight/releases"
+      "repo": "IzzelAliz/Arclight"
     },
-    "versions": {},
+    "versions": {
+      "url": "https://api.github.com/repos/IzzelAliz/Arclight/releases?per_page=30",
+      "from": "asset",
+      "versionRegex": "^arclight-[a-z]+-(\\d+\\.\\d+(?:\\.\\d+)?)-"
+    },
     "artifact": {
-      "template": ""
+      "template": "{url}",
+      "assetRegex": "^arclight-fabric-.*\\.jar$"
     },
     "checksum": {
       "algo": "none",
@@ -711,7 +748,7 @@
     },
     "java": "minecraft",
     "noGui": true,
-    "notes": "Три ассета под forge/neoforge/fabric — нужен выбор лоадера, пока не поддерживается.",
+    "notes": "проверено 2026-12-16 на 26.1.2: релизы только prerelease, версия игры в имени ассета; берём arclight-fabric-*.jar (не zip с маппингами) — при первом запуске сам скачивает библиотеки, затем стартует как сервер; forge/neoforge варианты требуют установленного лоадера",
     "docs": "https://github.com/IzzelAliz/Arclight/releases"
   },
   {
@@ -719,13 +756,18 @@
     "name": "Crucible",
     "family": "hybrid",
     "sourceType": "github-releases",
-    "status": "build",
+    "status": "alive",
     "source": {
-      "repo": "https://github.com/CrucibleMC/Crucible/releases"
+      "repo": "CrucibleMC/Crucible"
     },
-    "versions": {},
+    "versions": {
+      "url": "https://api.github.com/repos/CrucibleMC/Crucible/releases?per_page=10",
+      "from": "asset",
+      "versionRegex": "Crucible-(\\d+\\.\\d+(?:\\.\\d+)?)-"
+    },
     "artifact": {
-      "template": ""
+      "template": "{url}",
+      "assetRegex": "^Crucible-.*-server\\.jar$"
     },
     "checksum": {
       "algo": "none",
@@ -733,7 +775,7 @@
     },
     "java": "minecraft",
     "noGui": true,
-    "notes": "staging-сборки для 1.7.10, нужен выбор ассета — пока не поддерживается.",
+    "notes": "проверено 2026-12-16 (staging-cd1de3d): staging-сборка 1.7.10, версия из имени ассета, java9args.txt игнорируется; Java 8. Первый запуск скачивает 73 библиотеки и просит перезапуск, второй стартует и штатно останавливается",
     "docs": "https://github.com/CrucibleMC/Crucible/releases"
   },
   {

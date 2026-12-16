@@ -51,21 +51,24 @@ public final class FabricSource implements CoreProvider {
                 : loaders.stream().filter(candidate -> candidate.equals(build.trim())).findFirst()
                         .orElseThrow(() -> new ServerLoaderException("У " + definition.name() + " для " + version
                                 + " нет загрузчика " + build + ". Последний: " + loaders.getFirst()));
-        String metadataUrl = Templates.expand(definition.source().get("maven") + "/maven-metadata.xml", Map.of());
-        String installerVersion = FabricMeta.parseInstallerVersion(http.getString(metadataUrl));
-
+        InstallKind kind = definition.install();
         Map<String, String> variables = new HashMap<>(definition.source());
         variables.put("version", version);
         variables.put("build", loader);
         variables.put("loader", loader);
-        variables.put("installerVersion", installerVersion);
+        String installerVersion = null;
+        if (kind != InstallKind.PROFILE_INSTALLER) {
+            installerVersion = FabricMeta.parseInstallerVersion(
+                    http.getString(definition.source().get("maven") + "/maven-metadata.xml"));
+            variables.put("installerVersion", installerVersion);
+        }
         String url = Templates.expand(definition.artifact().template(), variables);
-        Checksum checksum = sidecarChecksum(url);
+        Checksum checksum = kind == InstallKind.PROFILE_INSTALLER ? null : sidecarChecksum(url);
         String fileName = definition.artifact().fileName() != null
                 ? Templates.expand(definition.artifact().fileName(), variables)
                 : "fabric-installer-" + installerVersion + ".jar";
         return new CoreArtifact(version, loader, url, checksum, fileName,
-                definition.javaRequirement().resolve(version), InstallKind.FABRIC_INSTALLER);
+                definition.javaRequirement().resolve(version), kind);
     }
 
     private Checksum sidecarChecksum(String url) {

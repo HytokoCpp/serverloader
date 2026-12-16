@@ -92,6 +92,40 @@ public final class JavaResolver {
                 + "Поставьте её командой: serverloader java install 25");
     }
 
+    /**
+     * Java в допустимом диапазоне: BuildTools отказывается работать на чужой версии
+     * («эта версия требует Java 21-22, а вы запустили 25»), поэтому берём ближайшую к минимуму
+     * из диапазона. Если явный --java вне диапазона — понятная ошибка, а не непонятный отказ сборки.
+     */
+    public Choice resolveRange(String explicit, int minMajor, int maxMajor) {
+        if (explicit != null && !explicit.isBlank() && !"auto".equalsIgnoreCase(explicit)) {
+            Choice choice = fromExplicit(explicit);
+            if (choice.runtime().major() >= minMajor && choice.runtime().major() <= maxMajor) {
+                return choice;
+            }
+            throw new ServerLoaderException("Для сборки нужна Java " + rangeLabel(minMajor, maxMajor)
+                    + ", а --java указывает на Java " + choice.runtime().major() + ".\n"
+                    + "Поставьте подходящую: serverloader java install " + minMajor + " или уберите --java");
+        }
+        Optional<JavaRuntime> fromInstalled = this.installed.list().stream()
+                .filter(runtime -> runtime.major() >= minMajor && runtime.major() <= maxMajor)
+                .min(java.util.Comparator.comparingInt(JavaRuntime::major));
+        if (fromInstalled.isPresent()) {
+            return new Choice(fromInstalled.get(), Source.CORE, null);
+        }
+        Optional<JavaRuntime> system = systemJava.get()
+                .filter(runtime -> runtime.major() >= minMajor && runtime.major() <= maxMajor);
+        if (system.isPresent()) {
+            return new Choice(system.get(), Source.SYSTEM, "из PATH");
+        }
+        throw new ServerLoaderException("Для сборки нужна Java " + rangeLabel(minMajor, maxMajor)
+                + ", но в javas/ и в PATH её нет.\nПоставьте её: serverloader java install " + minMajor);
+    }
+
+    private static String rangeLabel(int minMajor, int maxMajor) {
+        return minMajor == maxMajor ? Integer.toString(minMajor) : minMajor + "-" + maxMajor;
+    }
+
     public Choice fromExplicit(String explicit) {
         String trimmed = explicit.trim();
         if (trimmed.matches("\\d+")) {

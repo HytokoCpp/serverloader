@@ -39,6 +39,34 @@ class FabricMetaTest {
     }
 
     @Test
+    void quiltLoadersPreferStableThenNewest() throws IOException {
+        List<String> loaders = FabricMeta.parseLoaderVersions(fixture("quilt-loaders-26.3.json"));
+
+        assertEquals("0.30.2", loaders.getFirst(), "стабильный 0.30.2 должен быть раньше beta");
+        assertEquals("0.20.0-beta.9", loaders.getLast(), "старые beta-загрузчики уходят в конец");
+        assertTrue(loaders.indexOf("0.24.0") < loaders.indexOf("0.20.0-beta.9"));
+        assertEquals(4, loaders.indexOf("0.20.0-beta.9"), "все три стабильных — до любой beta");
+    }
+
+    @Test
+    void readsQuiltGameVersions() throws IOException {
+        List<String> versions = FabricMeta.parseGameVersions(fixture("quilt-game-versions.json"));
+
+        assertTrue(versions.contains("26.3"));
+        assertFalse(versions.stream().anyMatch(version -> version.contains("snapshot") || version.contains("pre")));
+    }
+
+    @Test
+    void readsLegacyFabricMeta() throws IOException {
+        List<String> games = FabricMeta.parseGameVersions(fixture("legacyfabric-game-versions.json"));
+        List<String> loaders = FabricMeta.parseLoaderVersions(fixture("legacyfabric-loaders-1.13.2.json"));
+
+        assertEquals("1.13.2", games.getFirst());
+        assertTrue(games.contains("1.12.2"));
+        assertEquals("0.20.1", loaders.getFirst());
+    }
+
+    @Test
     void readsInstallerVersionFromMavenMetadata() throws IOException {
         assertEquals("1.1.2", FabricMeta.parseInstallerVersion(fixture("fabric-installer-metadata.xml")));
     }

@@ -1,0 +1,28 @@
+Loading BuildTools version: git-BuildTools-59df14b-203 (#203)
+Attempting to build version: '1.20.6' use --rev <version> to override
+Found version
+Starting clone of https://hub.spigotmc.org/stash/scm/spigot/builddata.git to BuildData
+Cloned git repository https://hub.spigotmc.org/stash/scm/spigot/builddata.git to /private/tmp/wb/bt-work/BuildData. Current HEAD: 08dde47dd893a67a1fda1e4c0b5d647b2542cdf0
+Extracted: ./apache-maven-3.9.6/README.txt
+Extracted: ./apache-maven-3.9.6/LICENSE
+Successfully fetched updates!
+Downloading from central: https://repo.maven.apache.org/maven2/org/apache/maven/plugins/maven-clean-plugin/3.2.0/maven-clean-plugin-3.2.0.pom
+Progress (1): 781 B
+Progress (1): 847 B
+Downloaded from central: https://repo.maven.apache.org/maven2/org/apache/maven/plugins/maven-clean-plugin/3.2.0/maven-clean-plugin-3.2.0.pom (5.3 kB at 6.5 kB/s)
+Downloading from central: https://repo.maven.apache.org/maven2/org/apache/maven/plugins/maven-plugins/35/maven-plugins-35.pom
+Downloaded from central: https://repo.maven.apache.org/maven2/org/apache/maven/plugins/maven-plugins/35/maven-plugins-35.pom (9.9 kB at 58 kB/s)
+INFO:  Decompiling class net/minecraft/CrashReport
+INFO:  ... done
+Applying CraftBukkit Patches
+Patching net/minecraft/core/component/DataComponentPatch.java
+Patching net/minecraft/core/dispenser/DispenseBehaviorItem.java
+Compiling Bukkit
+[INFO] Compiling 1163 source files with javac [debug release 17] to target/classes
+[INFO] Compiling 55 source files with javac [debug release 17] to target/test-classes
+[WARNING] Discovered module-info.class. Shading will break its strong encapsulation.
+[WARNING] gson-2.10.1.jar, snakeyaml-2.2.jar define 1 overlapping classes:
+Compiling CraftBukkit
+Total Time: 5 minutes 6 seconds
+Success! Everything completed successfully. Copying final .jar files now.
+Copying craftbukkit-1.20.6-R0.1-SNAPSHOT-bootstrap.jar to /private/tmp/wb/bt-work/out/craftbukkit-1.20.6.jar

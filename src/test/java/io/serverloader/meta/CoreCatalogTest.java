@@ -69,7 +69,27 @@ class CoreCatalogTest {
         assertTrue(catalog.require("spigot").requiresBuild());
         assertTrue(catalog.require("craftbukkit").requiresBuild());
         assertFalse(catalog.require("paper").requiresBuild());
-        assertTrue(catalog.require("spigot").status() == CoreDefinition.Status.BUILD);
+        assertTrue(catalog.require("spigot").available(), "spigot теперь собирается BuildTools-ом");
+        assertEquals(InstallKind.BUILD_TOOLS, catalog.require("spigot").install());
+        assertEquals(InstallKind.FORGE_INSTALLER, catalog.require("forge").install());
+        assertEquals(InstallKind.QUILT_INSTALLER, catalog.require("quilt").install());
+        assertEquals(InstallKind.PROFILE_INSTALLER, catalog.require("legacyfabric").install());
+    }
+
+    @Test
+    void waveBCoresAreAvailableWithInstallers() {
+        CoreCatalog catalog = catalog();
+
+        for (String id : List.of("quilt", "legacyfabric", "forge", "neoforge", "arclight", "crucible",
+                "spigot", "craftbukkit")) {
+            CoreDefinition core = catalog.require(id);
+            assertTrue(core.available(), "ядро " + id + " волны B должно быть доступно");
+            assertFalse(core.artifact().template().isBlank(), "у " + id + " нет шаблона артефакта");
+        }
+        for (String id : List.of("quilt", "legacyfabric", "forge", "neoforge", "spigot", "craftbukkit")) {
+            assertFalse(catalog.require(id).install() == InstallKind.JAR,
+                    "у " + id + " должен быть инсталлятор или локальная сборка");
+        }
     }
 
     @Test

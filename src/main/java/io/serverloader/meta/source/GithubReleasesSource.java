@@ -158,10 +158,6 @@ public final class GithubReleasesSource implements CoreProvider {
                 continue;
             }
             String tag = Json.requiredString(release, "tag_name");
-            String version = versionFromTag(tag, definition);
-            if (version == null) {
-                continue;
-            }
             List<Asset> assets = new ArrayList<>();
             JsonArray assetsJson = release.has("assets") ? release.getAsJsonArray("assets") : new JsonArray();
             for (JsonElement assetElement : assetsJson) {
@@ -170,12 +166,37 @@ public final class GithubReleasesSource implements CoreProvider {
                         Json.requiredString(asset, "browser_download_url"),
                         asset.has("size") ? asset.get("size").getAsLong() : -1L));
             }
+            String version = "asset".equalsIgnoreCase(definition.versions().from())
+                    ? versionFromAssets(assets, definition)
+                    : versionFromTag(tag, definition);
+            if (version == null) {
+                continue;
+            }
             parsed.add(new Release(tag, version, false, Json.string(release, "published_at"), List.copyOf(assets)));
         }
         if (parsed.isEmpty()) {
             throw new ServerLoaderException("У " + definition.id() + " нет релизов с готовым jar");
         }
         return List.copyOf(parsed);
+    }
+
+    /**
+     * Часть проектов (Arclight, Crucible) не пишет версию игры в тег: она есть только в имени
+     * ассета. Берём первый ассет, имя которого подходит под versionRegex.
+     */
+    static String versionFromAssets(List<Asset> assets, CoreDefinition definition) {
+        String regex = definition.versions().versionRegex();
+        if (regex == null || regex.isBlank()) {
+            return null;
+        }
+        Pattern pattern = Pattern.compile(regex);
+        for (Asset asset : assets) {
+            Matcher matcher = pattern.matcher(asset.name());
+            if (matcher.find()) {
+                return matcher.groupCount() >= 1 ? matcher.group(1) : matcher.group();
+            }
+        }
+        return null;
     }
 
     /** null означает «этот релиз не про версию игры» — такие пропускаются, а не ломают список. */

@@ -1,16 +1,18 @@
 package io.serverloader.meta.source;
 
-import io.serverloader.cli.ServerLoaderException;
 import io.serverloader.meta.CoreArtifact;
 import io.serverloader.meta.CoreDefinition;
 import io.serverloader.meta.CoreProvider;
+import io.serverloader.meta.InstallKind;
 import io.serverloader.meta.mojang.MojangManifest;
 import io.serverloader.net.Http;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
- * Spigot и CraftBukkit: готового jar нигде нет, ядро собирается BuildTools-ом локально.
- * Провайдер пока только честно отказывает — это следующий milestone.
+ * Spigot и CraftBukkit: готовых бинарников нет (DMCA), ядро собирает BuildTools прямо на машине
+ * пользователя. Провайдер отдаёт только сам BuildTools.jar и версию игры; сборка — в установщике.
  */
 public final class BuildToolsSource implements CoreProvider {
 
@@ -48,9 +50,20 @@ public final class BuildToolsSource implements CoreProvider {
 
     @Override
     public CoreArtifact resolve(String version, String build) {
-        throw new ServerLoaderException(definition.name() + " собирается BuildTools, а не скачивается:"
-                + "\n  это ядро требует локальной сборки (скачать BuildTools, запустить с --rev " + version + "),"
-                + "\n  в текущей версии утилита так не умеет. Готовые ядра: vanilla, paper, folia, purpur,"
-                + " leaf, gale, pufferfish, velocity, waterfall, travertine, fabric.");
+        Map<String, String> variables = new HashMap<>(definition.source());
+        variables.put("version", version);
+        variables.put("compile", compile());
+        String url = Templates.expand(definition.artifact().template(), variables);
+        String fileName = definition.artifact().fileName() != null
+                ? Templates.expand(definition.artifact().fileName(), variables)
+                : "BuildTools.jar";
+        return new CoreArtifact(version, null, url, null, fileName,
+                definition.javaRequirement().resolve(version), InstallKind.BUILD_TOOLS);
+    }
+
+    /** Какой артефакт собирать: spigot или craftbukkit (передаётся в BuildTools --compile). */
+    public String compile() {
+        String value = definition.source().get("compile");
+        return value == null || value.isBlank() ? definition.id() : value;
     }
 }

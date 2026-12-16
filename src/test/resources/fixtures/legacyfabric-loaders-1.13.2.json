@@ -1,0 +1,44 @@
+[
+  {
+    "loader": {
+      "version": "0.20.1",
+      "maven": "net.fabricmc:fabric-loader:0.20.1",
+      "stable": true
+    }
+  },
+  {
+    "loader": {
+      "version": "0.20.0",
+      "maven": "net.fabricmc:fabric-loader:0.20.0",
+      "stable": false
+    }
+  },
+  {
+    "loader": {
+      "version": "0.19.5",
+      "maven": "net.fabricmc:fabric-loader:0.19.5",
+      "stable": false
+    }
+  },
+  {
+    "loader": {
+      "version": "0.19.4",
+      "maven": "net.fabricmc:fabric-loader:0.19.4",
+      "stable": false
+    }
+  },
+  {
+    "loader": {
+      "version": "0.19.3",
+      "maven": "net.fabricmc:fabric-loader:0.19.3",
+      "stable": false
+    }
+  },
+  {
+    "loader": {
+      "version": "0.19.2",
+      "maven": "net.fabricmc:fabric-loader:0.19.2",
+      "stable": false
+    }
+  }
+]

@@ -1,0 +1,59 @@
+[
+  {
+    "tag_name": "staging-cd1de3d",
+    "name": "Staging Build cd1de3d | dev-283",
+    "prerelease": true,
+    "draft": false,
+    "published_at": "2026-11-01T20:19:07Z",
+    "assets": [
+      {
+        "name": "Crucible-1.7.10-staging-cd1de3d-dev-283-server.jar",
+        "browser_download_url": "https://github.com/CrucibleMC/Crucible/releases/download/staging-cd1de3d/Crucible-1.7.10-staging-cd1de3d-dev-283-server.jar",
+        "size": 11197621
+      },
+      {
+        "name": "java9args.txt",
+        "browser_download_url": "https://github.com/CrucibleMC/Crucible/releases/download/staging-cd1de3d/java9args.txt",
+        "size": 972
+      }
+    ]
+  },
+  {
+    "tag_name": "staging-667a28e",
+    "name": "Staging Build 667a28e | dev-280",
+    "prerelease": true,
+    "draft": false,
+    "published_at": "2026-10-18T07:00:27Z",
+    "assets": [
+      {
+        "name": "Crucible-1.7.10-staging-667a28e-dev-280-server.jar",
+        "browser_download_url": "https://github.com/CrucibleMC/Crucible/releases/download/staging-667a28e/Crucible-1.7.10-staging-667a28e-dev-280-server.jar",
+        "size": 11196825
+      },
+      {
+        "name": "java9args.txt",
+        "browser_download_url": "https://github.com/CrucibleMC/Crucible/releases/download/staging-667a28e/java9args.txt",
+        "size": 972
+      }
+    ]
+  },
+  {
+    "tag_name": "staging-25a589c",
+    "name": "Staging Build 25a589c | dev-279",
+    "prerelease": true,
+    "draft": false,
+    "published_at": "2026-10-18T00:09:21Z",
+    "assets": [
+      {
+        "name": "Crucible-1.7.10-staging-25a589c-dev-279-server.jar",
+        "browser_download_url": "https://github.com/CrucibleMC/Crucible/releases/download/staging-25a589c/Crucible-1.7.10-staging-25a589c-dev-279-server.jar",
+        "size": 11196878
+      },
+      {
+        "name": "java9args.txt",
+        "browser_download_url": "https://github.com/CrucibleMC/Crucible/releases/download/staging-25a589c/java9args.txt",
+        "size": 972
+      }
+    ]
+  }
+]

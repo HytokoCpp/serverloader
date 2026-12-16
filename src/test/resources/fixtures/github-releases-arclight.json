@@ -1,0 +1,64 @@
+[
+  {
+    "tag_name": "Dipper/1.1.0-SNAPSHOT",
+    "name": "Dipper 1.1.0-SNAPSHOT for Minecraft 26.1.2",
+    "prerelease": true,
+    "draft": false,
+    "published_at": "2026-11-05T02:16:58Z",
+    "assets": [
+      {
+        "name": "arclight-fabric-26.1.2-1.1.0-SNAPSHOT-9e3febe.jar",
+        "browser_download_url": "https://github.com/IzzelAliz/Arclight/releases/download/Dipper/1.1.0-SNAPSHOT/arclight-fabric-26.1.2-1.1.0-SNAPSHOT-9e3febe.jar",
+        "size": 10491909
+      },
+      {
+        "name": "arclight-forge-26.1.2-1.1.0-SNAPSHOT-9e3febe.jar",
+        "browser_download_url": "https://github.com/IzzelAliz/Arclight/releases/download/Dipper/1.1.0-SNAPSHOT/arclight-forge-26.1.2-1.1.0-SNAPSHOT-9e3febe.jar",
+        "size": 9261601
+      },
+      {
+        "name": "arclight-neoforge-26.1.2-1.1.0-SNAPSHOT-9e3febe.jar",
+        "browser_download_url": "https://github.com/IzzelAliz/Arclight/releases/download/Dipper/1.1.0-SNAPSHOT/arclight-neoforge-26.1.2-1.1.0-SNAPSHOT-9e3febe.jar",
+        "size": 10663347
+      }
+    ]
+  },
+  {
+    "tag_name": "Dipper/1.0.0-SNAPSHOT",
+    "name": "Experimental release for 26.1.2",
+    "prerelease": true,
+    "draft": false,
+    "published_at": "2026-10-23T02:44:48Z",
+    "assets": [
+      {
+        "name": "arclight-fabric-26.1.2-1.0.0-SNAPSHOT-6933aad.jar",
+        "browser_download_url": "https://github.com/IzzelAliz/Arclight/releases/download/Dipper/1.0.0-SNAPSHOT/arclight-fabric-26.1.2-1.0.0-SNAPSHOT-6933aad.jar",
+        "size": 7515178
+      },
+      {
+        "name": "arclight-neoforge-26.1.2-1.0.0-SNAPSHOT-6933aad.jar",
+        "browser_download_url": "https://github.com/IzzelAliz/Arclight/releases/download/Dipper/1.0.0-SNAPSHOT/arclight-neoforge-26.1.2-1.0.0-SNAPSHOT-6933aad.jar",
+        "size": 7640772
+      }
+    ]
+  },
+  {
+    "tag_name": "GroupOfSoldiers/1.0.0-SNAPSHOT",
+    "name": "Experimental release for 1.21.11",
+    "prerelease": true,
+    "draft": false,
+    "published_at": "2026-09-22T17:25:07Z",
+    "assets": [
+      {
+        "name": "arclight-fabric-1.21.11-1.0.0-SNAPSHOT-8a57510.jar",
+        "browser_download_url": "https://github.com/IzzelAliz/Arclight/releases/download/GroupOfSoldiers/1.0.0-SNAPSHOT/arclight-fabric-1.21.11-1.0.0-SNAPSHOT-8a57510.jar",
+        "size": 9134979
+      },
+      {
+        "name": "arclight-neoforge-1.21.11-1.0.0-SNAPSHOT-8a57510.jar",
+        "browser_download_url": "https://github.com/IzzelAliz/Arclight/releases/download/GroupOfSoldiers/1.0.0-SNAPSHOT/arclight-neoforge-1.21.11-1.0.0-SNAPSHOT-8a57510.jar",
+        "size": 9525475
+      }
+    ]
+  }
+]

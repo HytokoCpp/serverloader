@@ -138,17 +138,27 @@ public record CoreDefinition(
                 Json.string(json, "docs"));
     }
 
-    /** Откуда берутся версии: URL со списком, шаблон запроса билдов или готовый список job-ов Jenkins. */
+    /**
+     * Откуда берутся версии: URL со списком, шаблон запроса билдов или готовый список job-ов Jenkins.
+     *
+     * @param url          адрес списка версий или релизов
+     * @param template     шаблон запроса билдов ({version})
+     * @param jobs         соответствие «версия → job» для Jenkins
+     * @param path         путь к массиву версий в JSON
+     * @param stripPrefix  префикс тега, который надо отбросить
+     * @param versionRegex regex, из которого берётся версия
+     * @param from         откуда брать версию: tag (по умолчанию) или asset (из имени файла релиза)
+     */
     public record VersionsSpec(String url, String template, Map<String, String> jobs,
                                String path, String stripPrefix, String versionRegex,
-                               String channel, String mode, String prerelease) {
+                               String channel, String mode, String prerelease, String from) {
 
         public static final String MODE_JOBS = "jobs";
         public static final String MODE_BUILDS = "builds";
 
         static VersionsSpec parse(JsonObject json) {
             if (json == null) {
-                return new VersionsSpec(null, null, Map.of(), "versions", null, null, null, null, null);
+                return new VersionsSpec(null, null, Map.of(), "versions", null, null, null, null, null, null);
             }
             Map<String, String> jobs = new LinkedHashMap<>();
             if (json.has("jobs") && json.get("jobs").isJsonObject()) {
@@ -166,7 +176,8 @@ public record CoreDefinition(
                     Json.string(json, "versionRegex"),
                     Json.string(json, "channel"),
                     Json.string(json, "mode"),
-                    Json.string(json, "prerelease"));
+                    Json.string(json, "prerelease"),
+                    Json.string(json, "from"));
         }
 
         public boolean buildsMode() {

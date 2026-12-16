@@ -101,6 +101,49 @@ class GithubReleasesSourceTest {
     }
 
     @Test
+    void arclightVersionAndAssetComeFromAssetNames() throws IOException {
+        CoreDefinition arclight = io.serverloader.meta.CoreCatalog.loadDefault().require("arclight");
+        List<GithubReleasesSource.Release> releases =
+                GithubReleasesSource.parseReleases(fixture("github-releases-arclight.json"), arclight);
+
+        assertFalse(releases.isEmpty());
+        assertTrue(releases.stream().allMatch(release -> release.version().matches("\\d+\\.\\d+.*")));
+        assertEquals("26.1.2", releases.getFirst().version());
+        assertTrue(releases.stream().anyMatch(release -> release.version().equals("1.21.11")),
+                "старый релиз 1.21.11 тоже должен попасть в список");
+        List<String> names = releases.getFirst().assets().stream().map(GithubReleasesSource.Asset::name).toList();
+        String picked = Templates.pick(names, arclight.artifact().assetRegex(), "релизом Arclight");
+        assertEquals("arclight-fabric-26.1.2-1.1.0-SNAPSHOT-9e3febe.jar", picked);
+    }
+
+    @Test
+    void arclightRegexSkipsMappingsZipEvenIfItComesFirst() {
+        CoreDefinition arclight = io.serverloader.meta.CoreCatalog.loadDefault().require("arclight");
+        List<String> names = List.of("arclight-26.1.2-mappings.zip",
+                "arclight-forge-26.1.2-1.1.0-SNAPSHOT-9e3febe.jar",
+                "arclight-fabric-26.1.2-1.1.0-SNAPSHOT-9e3febe.jar");
+
+        String picked = Templates.pick(names, arclight.artifact().assetRegex(), "релизом Arclight");
+
+        assertEquals("arclight-fabric-26.1.2-1.1.0-SNAPSHOT-9e3febe.jar", picked);
+        assertTrue(picked.endsWith(".jar"));
+    }
+
+    @Test
+    void crucibleVersionComesFromServerJarNotFromJava9Args() throws IOException {
+        CoreDefinition crucible = io.serverloader.meta.CoreCatalog.loadDefault().require("crucible");
+        List<GithubReleasesSource.Release> releases =
+                GithubReleasesSource.parseReleases(fixture("github-releases-crucible.json"), crucible);
+
+        assertFalse(releases.isEmpty());
+        assertEquals("1.7.10", releases.getFirst().version());
+        List<String> names = releases.getFirst().assets().stream().map(GithubReleasesSource.Asset::name).toList();
+        String picked = Templates.pick(names, crucible.artifact().assetRegex(), "релизом Crucible");
+        assertEquals("Crucible-1.7.10-staging-cd1de3d-dev-283-server.jar", picked);
+        assertFalse(picked.endsWith(".txt"));
+    }
+
+    @Test
     void parsesChecksumSidecar() {
         assertEquals("a".repeat(64), GithubReleasesSource.parseChecksumBody("a".repeat(64) + "  leaf.jar"));
         assertEquals("b".repeat(40), GithubReleasesSource.parseChecksumBody("b".repeat(40)));

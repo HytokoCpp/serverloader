@@ -1,0 +1,13 @@
+{
+  "name": "4678",
+  "description": "Jenkins build 4678",
+  "hashes": {
+    "CraftBukkit": "3ee2e0dfa2e0ff2247365ad9083ba2cb6d476dd06f076ff1b217d5b2c5e0cf02",
+    "Spigot": "779450d3e7d4c1412dd3347941df60de5d775856124e4a992fa4aa701edf6028"
+  },
+  "toolsVersion": 197,
+  "javaVersions": [
+    69,
+    71
+  ]
+}

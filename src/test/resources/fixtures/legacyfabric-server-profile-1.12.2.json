@@ -1,0 +1,62 @@
+{
+  "id": "fabric-loader-0.20.1-1.12.2",
+  "inheritsFrom": "1.12.2",
+  "mainClass": "net.fabricmc.loader.impl.launch.knot.KnotServer",
+  "type": "release",
+  "libraries": [
+    {
+      "name": "org.ow2.asm:asm:9.10.1",
+      "url": "https://maven.fabricmc.net/"
+    },
+    {
+      "name": "org.ow2.asm:asm-analysis:9.10.1",
+      "url": "https://maven.fabricmc.net/"
+    },
+    {
+      "name": "org.ow2.asm:asm-commons:9.10.1",
+      "url": "https://maven.fabricmc.net/"
+    },
+    {
+      "name": "org.ow2.asm:asm-tree:9.10.1",
+      "url": "https://maven.fabricmc.net/"
+    },
+    {
+      "name": "org.ow2.asm:asm-util:9.10.1",
+      "url": "https://maven.fabricmc.net/"
+    },
+    {
+      "name": "net.fabricmc:sponge-mixin:0.17.5+mixin.0.8.7",
+      "url": "https://maven.fabricmc.net/"
+    },
+    {
+      "name": "net.legacyfabric:intermediary:1.12.2",
+      "url": "https://maven.legacyfabric.net/"
+    },
+    {
+      "name": "net.fabricmc:fabric-loader:0.20.1",
+      "url": "https://maven.fabricmc.net/"
+    },
+    {
+      "name": "org.lwjgl.lwjgl:lwjgl:2.9.4+legacyfabric.18",
+      "url": "https://maven.legacyfabric.net/"
+    },
+    {
+      "name": "org.lwjgl.lwjgl:lwjgl_util:2.9.4+legacyfabric.18",
+      "url": "https://maven.legacyfabric.net/"
+    },
+    {
+      "name": "org.lwjgl.lwjgl:lwjgl-platform:2.9.4+legacyfabric.18",
+      "url": "https://maven.legacyfabric.net/",
+      "natives": {
+        "linux": "natives-linux",
+        "osx": "natives-osx",
+        "windows": "natives-windows"
+      },
+      "extract": {
+        "exclude": [
+          "META-INF/"
+        ]
+      }
+    }
+  ]
+}

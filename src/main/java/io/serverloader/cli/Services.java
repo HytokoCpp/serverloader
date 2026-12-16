@@ -94,7 +94,7 @@ public final class Services {
 
     public ServerInstaller installer() {
         if (installer == null) {
-            installer = new ServerInstaller(home, providers(), downloader(), javaResolver());
+            installer = new ServerInstaller(home, providers(), downloader(), javaResolver(), http());
         }
         return installer;
     }

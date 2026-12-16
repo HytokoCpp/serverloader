@@ -5,13 +5,14 @@
 Console tool for Minecraft servers. It creates a server directory, downloads the server core,
 installs the JDK that core needs and runs the server with it.
 
-The catalog lists the whole audited set of Minecraft server cores (88 entries) with their status:
-downloadable now are vanilla, paper, folia, purpur, leaf, leaves, gale, canvas, lophine, pufferfish,
-nanolimbo, spongevanilla, mohist, youer, cardboard, bungeecord, fabric, velocity, waterfall and
-travertine. Cores that need a local build or an installer (spigot, craftbukkit, forge, neoforge,
-quilt, legacyfabric, arclight, crucible) are in the catalog and `create` explains why they cannot be
-downloaded yet; the rest are marked as dead. `serverloader cores list` prints all of them with
-status and source.
+The catalog lists the whole audited set of Minecraft server cores (88 entries) with their status.
+Ready-made jars are downloaded and installed directly: vanilla, paper, folia, purpur, leaf, leaves,
+gale, canvas, lophine, pufferfish, nanolimbo, spongevanilla, mohist, youer, cardboard, bungeecord,
+fabric, velocity, waterfall, travertine, arclight and crucible. Installer cores are set up by their
+own installers: quilt (`quilt-installer`), legacyfabric (fabric-meta server profile), forge and
+neoforge (`--installServer`). Spigot and craftbukkit are built locally by BuildTools — 5-10 minutes
+and a JDK that matches the game version, no direct download links. The rest are marked as dead.
+`serverloader cores list` prints all of them with status and source.
 
 The core registry is data: each core is one entry in
 [`src/main/resources/cores.json`](src/main/resources/cores.json), see [docs/cores.md](docs/cores.md).
@@ -23,7 +24,8 @@ Russian; the code and documentation are in English.
 ## Requirements
 
 - Java 21 or newer to run the tool. Server JDKs are downloaded by the tool itself.
-- Network access to Mojang, PaperMC, Purpur, Fabric and Adoptium APIs.
+- Network access to Mojang, PaperMC, Purpur, Fabric, Forge/NeoForge, Quilt, LegacyFabric,
+  SpigotMC (for BuildTools) and Adoptium APIs. BuildTools also needs `git` in PATH.
 
 ## Build
 
@@ -33,7 +35,7 @@ Russian; the code and documentation are in English.
 build/install/ServerLoader/bin/serverloader --help
 ```
 
-`./gradlew test` runs 69 tests and does not need the network: API responses are checked in under
+`./gradlew test` runs 143 tests and does not need the network: API responses are checked in under
 `src/test/resources/fixtures`. Gradle comes from the wrapper, nothing has to be installed.
 
 ## Install

@@ -1,0 +1,13 @@
+{
+  "name": "4598",
+  "description": "Jenkins build 4598",
+  "hashes": {
+    "CraftBukkit": "9b9e15435e2547080f2c89996f939258a8c4787797e8c810075721e5c416bce9",
+    "Spigot": "6481503fca2838776b3da5a3f1c030e1328abc2fd77d9ea1bb4814889b540dcd"
+  },
+  "toolsVersion": 197,
+  "javaVersions": [
+    65,
+    70
+  ]
+}

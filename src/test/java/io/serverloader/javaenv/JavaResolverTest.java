@@ -115,6 +115,48 @@ class JavaResolverTest {
     }
 
     @Test
+    void rangeTakesClosestToMinimumWithinBounds() throws IOException {
+        fakeJdk(21, "21.0.1");
+        fakeJdk(25, "25.0.2");
+
+        JavaResolver.Choice choice = resolver(Config.defaults()).resolveRange("auto", 21, 22);
+
+        assertEquals(21, choice.runtime().major());
+        assertEquals(JavaResolver.Source.CORE, choice.source());
+    }
+
+    @Test
+    void rangeSkipsJavaOutsideBounds() throws IOException {
+        fakeJdk(25, "25.0.2");
+
+        JavaResolver.Choice choice = resolver(Config.defaults()).resolveRange(null, 21, 26);
+
+        assertEquals(25, choice.runtime().major());
+    }
+
+    @Test
+    void explicitJavaOutsideRangeIsAClearError() throws IOException {
+        fakeJdk(21, "21.0.1");
+        fakeJdk(25, "25.0.2");
+
+        ServerLoaderException error = assertThrows(ServerLoaderException.class,
+                () -> resolver(Config.defaults()).resolveRange("25", 21, 22));
+
+        assertTrue(error.getMessage().contains("21-22"));
+        assertTrue(error.getMessage().contains("java install"));
+    }
+
+    @Test
+    void rangeWithoutSuitableJavaSuggestsInstall() throws IOException {
+        fakeJdk(17, "17.0.9");
+
+        ServerLoaderException error = assertThrows(ServerLoaderException.class,
+                () -> resolver(Config.defaults()).resolveRange("auto", 21, 22));
+
+        assertTrue(error.getMessage().contains("java install 21"));
+    }
+
+    @Test
     void missingJavaGivesInstallHint() throws IOException {
         fakeJdk(17, "17.0.9");
 

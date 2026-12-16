@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import io.serverloader.util.Json;
+import io.serverloader.util.Versions;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -34,7 +35,21 @@ public final class FabricMeta {
                 versions.add(Json.requiredString(loader, "version"));
             }
         }
+        versions.sort(FabricMeta::compareLoaders);
         return List.copyOf(versions);
+    }
+
+    /**
+     * Quilt отдаёт загрузчики в произвольном порядке и без поля stable, поэтому стабильные
+     * (без beta/alpha/rc) идут первыми, а внутри группы — от новых к старым.
+     */
+    static int compareLoaders(String left, String right) {
+        boolean leftStable = Versions.isStable(left);
+        boolean rightStable = Versions.isStable(right);
+        if (leftStable != rightStable) {
+            return leftStable ? -1 : 1;
+        }
+        return -Versions.compare(left, right);
     }
 
     /** maven-metadata.xml инсталлятора: берём {@code <release>}, иначе последний {@code <version>}. */

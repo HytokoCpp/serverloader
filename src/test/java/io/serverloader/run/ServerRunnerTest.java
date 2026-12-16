@@ -70,6 +70,28 @@ class ServerRunnerTest {
     }
 
     @Test
+    void argsFileLaunchUsesAtPrefixInsteadOfJar(@TempDir Path dir) throws IOException {
+        String args = "libraries/net/neoforged/neoforge/26.4.0.34-beta/unix_args.txt";
+        ServerManifest manifest = ServerManifest.create("neo1", "neoforge", "26.4", "26.4.0.34-beta",
+                args, "sha1", "c".repeat(40), Profile.ofMemory(Memory.DEFAULT));
+        ServerRunner runner = new ServerRunner(fakeJava(dir), ServerLayout.of(dir), manifest,
+                "default", Profile.ofMemory(new Memory(1024, 2048)), false, true);
+
+        List<String> command = runner.command();
+
+        assertFalse(command.contains("-jar"));
+        assertTrue(command.contains("@" + args), "Forge/NeoForge запускаются через @файл аргументов: " + command);
+        assertEquals("nogui", command.getLast());
+    }
+
+    @Test
+    void platformArgsFileKeepsUnixNameOffWindows() {
+        String args = "libraries/net/minecraftforge/forge/26.4-67.0.6/unix_args.txt";
+
+        assertEquals(args, LaunchFiles.platformArgsFile(args));
+    }
+
+    @Test
     void usesJarNameFromManifest(@TempDir Path dir) throws IOException {
         ServerManifest manifest = ServerManifest.create("fabric1", "fabric", "1.21.11", "0.20.1",
                 "fabric-server-launch.jar", "sha1", "b".repeat(40),

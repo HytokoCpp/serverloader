@@ -50,8 +50,13 @@ public final class ServerRunner {
         command.addAll(profile.jvmArgs());
         command.add("-Xms" + profile.memory().minHuman());
         command.add("-Xmx" + profile.memory().maxHuman());
-        command.add("-jar");
-        command.add(layout.jarFile(manifest.jarFile()).toString());
+        String launchFile = manifest.jarFile();
+        if (LaunchFiles.isArgsFile(launchFile)) {
+            command.add("@" + LaunchFiles.platformArgsFile(launchFile));
+        } else {
+            command.add("-jar");
+            command.add(layout.jarFile(launchFile).toString());
+        }
         command.addAll(profile.serverArgs());
         if (needsNoGui()) {
             command.add("nogui");
