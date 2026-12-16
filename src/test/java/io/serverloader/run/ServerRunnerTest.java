@@ -80,15 +80,19 @@ class ServerRunnerTest {
         List<String> command = runner.command();
 
         assertFalse(command.contains("-jar"));
-        assertTrue(command.contains("@" + args), "Forge/NeoForge запускаются через @файл аргументов: " + command);
+        assertTrue(command.contains("@" + LaunchFiles.platformArgsFile(args)),
+                "Forge/NeoForge запускаются через @файл аргументов: " + command);
         assertEquals("nogui", command.getLast());
     }
 
     @Test
-    void platformArgsFileKeepsUnixNameOffWindows() {
-        String args = "libraries/net/minecraftforge/forge/26.4-67.0.6/unix_args.txt";
+    void platformArgsFileSwitchesToWinArgsOnlyOnWindows() {
+        String unix = "libraries/net/minecraftforge/forge/26.4-67.0.6/unix_args.txt";
+        String win = "libraries/net/minecraftforge/forge/26.4-67.0.6/win_args.txt";
+        boolean windows = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("win");
 
-        assertEquals(args, LaunchFiles.platformArgsFile(args));
+        assertEquals(windows ? win : unix, LaunchFiles.platformArgsFile(unix));
+        assertEquals(win, LaunchFiles.platformArgsFile(win), "win_args.txt остаётся собой на любой ОС");
     }
 
     @Test
