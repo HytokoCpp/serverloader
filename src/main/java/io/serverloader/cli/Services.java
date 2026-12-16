@@ -1,6 +1,8 @@
 package io.serverloader.cli;
 
 import io.serverloader.content.ContentService;
+import io.serverloader.content.Hangar;
+import io.serverloader.content.HangarClient;
 import io.serverloader.content.Modrinth;
 import io.serverloader.content.ModrinthClient;
 import io.serverloader.home.Config;
@@ -33,6 +35,7 @@ public final class Services {
     private ServerRegistry registry;
     private ServerInstaller installer;
     private Modrinth modrinth;
+    private Hangar hangar;
     private ContentService content;
 
     public Services(Path homeOverride) {
@@ -127,9 +130,16 @@ public final class Services {
         return modrinth;
     }
 
+    public Hangar hangar() {
+        if (hangar == null) {
+            hangar = new HangarClient(http());
+        }
+        return hangar;
+    }
+
     public ContentService content() {
         if (content == null) {
-            content = new ContentService(home, modrinth());
+            content = new ContentService(home, modrinth(), hangar());
         }
         return content;
     }

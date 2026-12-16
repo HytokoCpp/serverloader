@@ -1,0 +1,21 @@
+{
+  "id": 30000,
+  "name": "5.12.3",
+  "channel": {"name": "Release"},
+  "downloads": {
+    "PAPER": {
+      "fileInfo": {
+        "name": "ViaVersion-5.12.3.jar",
+        "sizeBytes": 6500000,
+        "sha256Hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "downloadUrl": "https://hangarcdn.papermc.io/plugins/ViaVersion/ViaVersion/versions/5.12.3/PAPER/ViaVersion-5.12.3.jar"
+    }
+  },
+  "pluginDependencies": {
+    "PAPER": [
+      {"name": "ViaBackwards", "projectId": 12, "required": true, "platform": "PAPER"}
+    ]
+  },
+  "platformDependencies": {"PAPER": ["26.2", "26.4"]}
+}

@@ -46,6 +46,22 @@ class ModrinthClientTest {
     }
 
     @Test
+    void parsesSingleVersionById() {
+        Modrinth.Version version = ModrinthClient.parseVersion("""
+                {"id": "ver1", "project_id": "proj1", "name": "1.0", "version_number": "1.0",
+                 "version_type": "release", "game_versions": ["26.2"], "loaders": ["paper"],
+                 "files": [{"url": "https://example/a.jar", "filename": "a.jar", "primary": true,
+                            "size": 10, "hashes": {"sha512": "abc"}}],
+                 "dependencies": [{"version_id": null, "project_id": "dep", "dependency_type": "required"}]}
+                """);
+
+        assertEquals("ver1", version.id());
+        assertEquals("proj1", version.projectId());
+        assertEquals("a.jar", version.primaryFile().filename());
+        assertEquals("required", version.dependencies().get(0).type());
+    }
+
+    @Test
     void parsesVersionsFilesAndDependencies() throws IOException {
         List<Modrinth.Version> versions = ModrinthClient.parseVersions(fixture("modrinth-versions.json"));
 

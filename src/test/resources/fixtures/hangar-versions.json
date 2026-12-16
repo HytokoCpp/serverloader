@@ -1,0 +1,57 @@
+{
+  "pagination": {"count": 2, "limit": 2, "offset": 0},
+  "result": [
+    {
+      "id": 36348,
+      "name": "5.13.1-SNAPSHOT+1164",
+      "channel": {"name": "Snapshot"},
+      "downloads": {
+        "PAPER": {
+          "fileInfo": {
+            "name": "ViaVersion-5.13.1-SNAPSHOT.jar",
+            "sizeBytes": 6609443,
+            "sha256Hash": "a6621527b16caadcab8fe93f82fd83e63ae90997f37de8c479d35092d5d6c168"
+          },
+          "downloadUrl": "https://hangarcdn.papermc.io/plugins/ViaVersion/ViaVersion/versions/5.13.1-SNAPSHOT%2B1164/PAPER/ViaVersion-5.13.1-SNAPSHOT.jar"
+        },
+        "VELOCITY": {
+          "fileInfo": {
+            "name": "ViaVersion-5.13.1-SNAPSHOT.jar",
+            "sizeBytes": 6609443,
+            "sha256Hash": "a6621527b16caadcab8fe93f82fd83e63ae90997f37de8c479d35092d5d6c168"
+          },
+          "downloadUrl": "https://hangarcdn.papermc.io/plugins/ViaVersion/ViaVersion/versions/5.13.1-SNAPSHOT%2B1164/PAPER/ViaVersion-5.13.1-SNAPSHOT.jar"
+        }
+      },
+      "pluginDependencies": {
+        "PAPER": [
+          {"name": "ViaBackwards", "projectId": 12, "required": false, "platform": "PAPER"},
+          {"name": "ViaRewind", "projectId": 112, "required": false, "platform": "PAPER"}
+        ]
+      },
+      "platformDependencies": {
+        "PAPER": ["1.8", "1.21.11", "26.2", "26.4"],
+        "VELOCITY": ["3.4.0", "4.2.1"]
+      }
+    },
+    {
+      "id": 30000,
+      "name": "5.12.3",
+      "channel": {"name": "Release"},
+      "downloads": {
+        "PAPER": {
+          "fileInfo": {
+            "name": "ViaVersion-5.12.3.jar",
+            "sizeBytes": 6500000,
+            "sha256Hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          },
+          "downloadUrl": "https://hangarcdn.papermc.io/plugins/ViaVersion/ViaVersion/versions/5.12.3/PAPER/ViaVersion-5.12.3.jar"
+        }
+      },
+      "pluginDependencies": {},
+      "platformDependencies": {
+        "PAPER": ["1.8", "26.2"]
+      }
+    }
+  ]
+}

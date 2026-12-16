@@ -56,11 +56,27 @@ public record ServerManifest(
     /** Установленный Modrinth-контент; файлы руками в этом списке не появляются. */
     public record Content(String slug, String projectId, String name, String version,
                           List<String> gameVersions, List<String> loaders, String file,
-                          String sha512, Instant installedAt) {
+                          String sha512, Instant installedAt, String source, String platform,
+                          String hashAlgorithm) {
 
         public Content {
             gameVersions = gameVersions == null ? List.of() : List.copyOf(gameVersions);
             loaders = loaders == null ? List.of() : List.copyOf(loaders);
+            source = source == null || source.isBlank() ? "modrinth" : source;
+            hashAlgorithm = hashAlgorithm == null || hashAlgorithm.isBlank()
+                    ? "sha512" : hashAlgorithm;
+        }
+
+        /** Совместимость со старыми манифестами без источника. */
+        public Content(String slug, String projectId, String name, String version,
+                       List<String> gameVersions, List<String> loaders, String file,
+                       String sha512, Instant installedAt) {
+            this(slug, projectId, name, version, gameVersions, loaders, file, sha512,
+                    installedAt, "modrinth", null, "sha512");
+        }
+
+        public boolean hangar() {
+            return "hangar".equalsIgnoreCase(source);
         }
     }
 
@@ -299,6 +315,11 @@ public record ServerManifest(
         json.add("loaders", loaders);
         json.addProperty("file", item.file());
         json.addProperty("sha512", item.sha512());
+        json.addProperty("hashAlgorithm", item.hashAlgorithm());
+        json.addProperty("source", item.source());
+        if (item.platform() != null) {
+            json.addProperty("platform", item.platform());
+        }
         json.addProperty("installedAt", item.installedAt() == null ? null : item.installedAt().toString());
         return json;
     }
@@ -313,7 +334,10 @@ public record ServerManifest(
                 strings(json, "loaders"),
                 Json.string(json, "file"),
                 Json.string(json, "sha512"),
-                parseInstant(Json.string(json, "installedAt")));
+                parseInstant(Json.string(json, "installedAt")),
+                Json.string(json, "source"),
+                Json.string(json, "platform"),
+                Json.string(json, "hashAlgorithm"));
     }
 
     private static List<String> strings(JsonObject json, String name) {

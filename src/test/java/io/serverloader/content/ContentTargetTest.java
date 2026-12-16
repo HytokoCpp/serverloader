@@ -21,6 +21,9 @@ class ContentTargetTest {
         assertTrue(paper.gameVersionRelevant());
         assertTrue(purpur.loaders().contains("purpur"));
         assertTrue(folia.loaders().contains("folia"));
+        assertEquals("PAPER", paper.hangarPlatform());
+        assertEquals("PAPER", purpur.hangarPlatform());
+        assertEquals("PAPER", folia.hangarPlatform());
     }
 
     @Test
@@ -36,6 +39,7 @@ class ContentTargetTest {
         assertEquals(List.of("quilt", "fabric"), quilt.loaders());
         assertEquals(List.of("forge"), forge.loaders());
         assertEquals(List.of("neoforge"), neoforge.loaders());
+        assertFalse(fabric.hangarSupported());
     }
 
     @Test
@@ -47,6 +51,9 @@ class ContentTargetTest {
         assertEquals(List.of("velocity"), velocity.loaders());
         assertFalse(velocity.gameVersionRelevant());
         assertEquals(List.of("waterfall", "bungeecord"), waterfall.loaders());
+        assertEquals("VELOCITY", velocity.hangarPlatform());
+        assertEquals("WATERFALL", waterfall.hangarPlatform());
+        assertTrue(velocity.hangarSupported());
     }
 
     @Test

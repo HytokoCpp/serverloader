@@ -58,7 +58,7 @@ build/install/serverloader/bin/serverloader --help
 ./gradlew fatJar         # one executable jar in build/libs
 ```
 
-`./gradlew test` runs 240 tests and does not need the network: API responses are checked in under
+`./gradlew test` runs 259 tests and does not need the network: API responses are checked in under
 `src/test/resources/fixtures`. Gradle comes from the wrapper, nothing has to be installed.
 
 ## Usage
@@ -111,8 +111,11 @@ serverloader eula accept survival             # if create was called without --a
 serverloader backup create survival --keep 5   # world, configs, plugins, mods in one zip
 serverloader backup list survival
 serverloader backup restore survival 20261216-074622-432.zip
-serverloader plugins search luckperms         # Modrinth search
+serverloader plugins search luckperms         # Modrinth + Hangar search
 serverloader plugins add survival luckperms  # choose the version for the core and verify sha512
+serverloader plugins add survival hangar:ViaVersion
+serverloader plugins add survival viabackwards  # required dependencies too
+serverloader plugins add survival chunky --no-deps
 serverloader plugins list survival             # managed vs manually placed files
 serverloader plugins update survival           # old files under .serverloader-plugin-backup/
 serverloader plugins remove survival luckperms
@@ -180,13 +183,19 @@ warning. `--no-backup` is possible but warns that the world may become incompati
 `update <name> --rollback` returns the previous jars and the `core`/`jar` fields, with a backup of the
 current state first. See [docs/update.md](docs/update.md).
 
-`plugins search|add|list|update|remove` uses Modrinth v2 for plugins and mods. `add` picks a loader
+`plugins search|add|list|update|remove` uses Modrinth v2 and Hangar. Modrinth covers plugins, mods and
+datapacks for every supported core; Hangar adds Paper, Velocity and Waterfall plugins
+(`hangar:<slug>` or `--source hangar`), searched together by default. `add` picks a loader/platform
 that the core supports (`paper`/`spigot`/`bukkit`, `fabric`/`quilt`, `forge`, `neoforge`,
-`velocity`, `bungeecord`/`waterfall`), filters by the server's game version, verifies the published
-sha512 and writes into `plugins/` or `mods/`. `server.json → content` records each managed file;
-files placed by hand are shown as unmanaged. `update` keeps the previous file in the hidden
-`.serverloader-plugin-backup/`. Writes refuse a running server unless `--stop`; `--dry-run` is
-available for add and update. See [docs/plugins.md](docs/plugins.md).
+`velocity`, `bungeecord`/`waterfall`, Hangar `PAPER`/`VELOCITY`/`WATERFALL`), filters by the server's
+game version, verifies the published sha512 (Modrinth) or sha256 (Hangar) and writes into `plugins/`
+or `mods/`. Required Modrinth dependencies are resolved recursively (depth 5, cycles skipped, already
+installed left alone), optional ones are reported, incompatible ones refuse the whole add; a missing
+dependency rolls everything back (`--no-deps` turns resolution off). `server.json → content` records
+each managed file with `source`, `platform` and `hashAlgorithm`; files placed by hand are shown as
+unmanaged. `update` uses the recorded source, picks the newest suitable version and keeps the previous
+file in the hidden `.serverloader-plugin-backup/`. Writes refuse a running server unless `--stop`;
+`--dry-run` is available for add and update. See [docs/plugins.md](docs/plugins.md).
 
 `rcon enable|disable|status` edits `server.properties` (`enable-rcon`, `rcon.port`, `rcon.password`)
 without touching comments or other keys, keeps the password/port in `server.json → rcon`, and
@@ -229,7 +238,8 @@ Java for a run is chosen in this order: `--java`, the requirement of the core, `
 - PaperMC builds default to the STABLE channel: a fresh game version with only alpha builds is not
   picked by `--version latest` until it has a stable one, `--channel alpha` forces alpha.
 - JDKs: Adoptium Temurin, sha256 check, unpacked into `javas/<major>`.
-- Plugins and mods: Modrinth v2 search/project/version APIs, sha512 check from the version file.
+- Plugins and mods: Modrinth v2 search/project/version APIs, sha512 check; Hangar v1 project/version
+  APIs, sha256 check, platforms PAPER/VELOCITY/WATERFALL.
 
 Downloads go to `cache/`, are checked against their checksum when the source publishes one and only
 then atomically replace the jar in the server directory. Sources without published checksums

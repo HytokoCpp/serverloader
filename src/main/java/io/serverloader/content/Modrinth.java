@@ -12,6 +12,10 @@ public interface Modrinth {
 
     List<Version> versions(String idOrSlug);
 
+    default Version version(String id) {
+        throw new UnsupportedOperationException("получение версии по id не поддержано");
+    }
+
     record SearchHit(String projectId, String slug, String title, String description, int downloads,
                      String clientSide, String serverSide, List<String> categories,
                      List<String> gameVersions, List<String> projectTypes) {

@@ -45,6 +45,11 @@ public final class ModrinthClient implements Modrinth {
         return parseVersions(http.getString(API + "/project/" + encode(idOrSlug) + "/version"));
     }
 
+    @Override
+    public Version version(String id) {
+        return parseVersion(http.getString(API + "/version/" + encode(id)));
+    }
+
     public static List<SearchHit> parseSearch(String body) {
         JsonArray hits = Json.parse(body).getAsJsonArray("hits");
         List<SearchHit> result = new ArrayList<>();
@@ -83,6 +88,11 @@ public final class ModrinthClient implements Modrinth {
                 Json.intValue(project, "downloads", 0));
     }
 
+    public static Version parseVersion(String body) {
+        JsonObject version = Json.parseAny(body).getAsJsonObject();
+        return version(version);
+    }
+
     public static List<Version> parseVersions(String body) {
         JsonElement root = Json.parseAny(body);
         List<Version> result = new ArrayList<>();
@@ -90,45 +100,48 @@ public final class ModrinthClient implements Modrinth {
             return result;
         }
         for (JsonElement element : root.getAsJsonArray()) {
-            JsonObject version = element.getAsJsonObject();
-            List<File> files = new ArrayList<>();
-            JsonArray filesJson = version.getAsJsonArray("files");
-            if (filesJson != null) {
-                for (JsonElement fileElement : filesJson) {
-                    JsonObject file = fileElement.getAsJsonObject();
-                    JsonObject hashes = file.has("hashes") ? file.getAsJsonObject("hashes") : null;
-                    files.add(new File(
-                            Json.string(file, "url"),
-                            Json.string(file, "filename"),
-                            Json.boolValue(file, "primary", false),
-                            longValue(file, "size"),
-                            hashes == null ? null : Json.string(hashes, "sha512")));
-                }
-            }
-            List<Dependency> dependencies = new ArrayList<>();
-            JsonArray dependenciesJson = version.getAsJsonArray("dependencies");
-            if (dependenciesJson != null) {
-                for (JsonElement dependencyElement : dependenciesJson) {
-                    JsonObject dependency = dependencyElement.getAsJsonObject();
-                    dependencies.add(new Dependency(
-                            Json.string(dependency, "version_id"),
-                            Json.string(dependency, "project_id"),
-                            Json.string(dependency, "dependency_type")));
-                }
-            }
-            result.add(new Version(
-                    Json.string(version, "id"),
-                    Json.string(version, "project_id"),
-                    Json.string(version, "name"),
-                    Json.string(version, "version_number"),
-                    Json.string(version, "version_type"),
-                    strings(version, "game_versions"),
-                    strings(version, "loaders"),
-                    parseInstant(Json.string(version, "date_published")),
-                    files,
-                    dependencies));
+            result.add(version(element.getAsJsonObject()));
         }
         return result;
+    }
+
+    private static Version version(JsonObject version) {
+        List<File> files = new ArrayList<>();
+        JsonArray filesJson = version.getAsJsonArray("files");
+        if (filesJson != null) {
+            for (JsonElement fileElement : filesJson) {
+                JsonObject file = fileElement.getAsJsonObject();
+                JsonObject hashes = file.has("hashes") ? file.getAsJsonObject("hashes") : null;
+                files.add(new File(
+                        Json.string(file, "url"),
+                        Json.string(file, "filename"),
+                        Json.boolValue(file, "primary", false),
+                        longValue(file, "size"),
+                        hashes == null ? null : Json.string(hashes, "sha512")));
+            }
+        }
+        List<Dependency> dependencies = new ArrayList<>();
+        JsonArray dependenciesJson = version.getAsJsonArray("dependencies");
+        if (dependenciesJson != null) {
+            for (JsonElement dependencyElement : dependenciesJson) {
+                JsonObject dependency = dependencyElement.getAsJsonObject();
+                dependencies.add(new Dependency(
+                        Json.string(dependency, "version_id"),
+                        Json.string(dependency, "project_id"),
+                        Json.string(dependency, "dependency_type")));
+            }
+        }
+        return new Version(
+                Json.string(version, "id"),
+                Json.string(version, "project_id"),
+                Json.string(version, "name"),
+                Json.string(version, "version_number"),
+                Json.string(version, "version_type"),
+                strings(version, "game_versions"),
+                strings(version, "loaders"),
+                parseInstant(Json.string(version, "date_published")),
+                files,
+                dependencies);
     }
 
     private static List<String> strings(JsonObject json, String name) {
