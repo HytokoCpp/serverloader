@@ -105,6 +105,23 @@ class ServerAdopterTest {
     }
 
     @Test
+    void nameCollisionIsRefusedBeforeAnyFileIsWritten(@TempDir Path temp) throws IOException {
+        ServerLoaderHome home = ServerLoaderHome.at(temp.resolve("home"));
+        Path taken = home.serversDir().resolve("survival");
+        Files.createDirectories(taken);
+        Path external = temp.resolve("elsewhere/mc");
+        Files.createDirectories(external);
+        TestJars.paperclip(external.resolve("server.jar"), "paper", "26.4");
+
+        ServerLoaderException error = assertThrows(ServerLoaderException.class,
+                () -> ServerAdopter.adopt(home, catalog,
+                        new ServerAdopter.Request(external, "survival", null, null, null)));
+        assertTrue(error.getMessage().contains("занято"));
+        assertFalse(Files.exists(external.resolve(ServerManifest.FILE_NAME)),
+                "при конфликте имени server.json не должен появиться");
+    }
+
+    @Test
     void explicitFlagsRescueUnknownJar(@TempDir Path temp) throws IOException {
         ServerLoaderHome home = ServerLoaderHome.at(temp.resolve("home"));
         Path dir = home.serversDir().resolve("custom");

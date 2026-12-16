@@ -79,12 +79,9 @@ public final class ServerAdopter {
         if (port != null) {
             profile = profile.withPort(port);
         }
-        ServerManifest manifest = ServerManifest.adopted(name, coreId, version.trim(), build, launch, profile);
-        manifest.write(layout.manifestFile());
-
         Path defaultDir = home.serverDir(name).toAbsolutePath().normalize();
-        boolean indexed = false;
-        if (!dir.equals(defaultDir)) {
+        boolean indexed = !dir.equals(defaultDir);
+        if (indexed) {
             Optional<Path> existing = AdoptedIndex.load(home).find(name);
             if (existing.isPresent() && !existing.get().equals(dir)) {
                 throw new ServerLoaderException("Имя '" + name + "' уже занято сервером "
@@ -94,8 +91,11 @@ public final class ServerAdopter {
                 throw new ServerLoaderException("Имя '" + name + "' уже занято папкой " + defaultDir
                         + "\nВыберите другое: --name <имя>");
             }
+        }
+        ServerManifest manifest = ServerManifest.adopted(name, coreId, version.trim(), build, launch, profile);
+        manifest.write(layout.manifestFile());
+        if (indexed) {
             AdoptedIndex.register(home, name, dir);
-            indexed = true;
         }
         return new Outcome(manifest, layout, detection, indexed);
     }
