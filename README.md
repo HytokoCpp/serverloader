@@ -31,17 +31,17 @@ Russian; the code and documentation are in English.
 
 ```bash
 ./gradlew build          # compile, run tests, build distributions
-./gradlew installDist    # unpacked distribution in build/install/ServerLoader
-build/install/ServerLoader/bin/serverloader --help
+./gradlew installDist    # unpacked distribution in build/install/serverloader
+build/install/serverloader/bin/serverloader --help
 ```
 
-`./gradlew test` runs 213 tests and does not need the network: API responses are checked in under
+`./gradlew test` runs 237 tests and does not need the network: API responses are checked in under
 `src/test/resources/fixtures`. Gradle comes from the wrapper, nothing has to be installed.
 
 ## Install
 
 ```bash
-cp -R build/install/ServerLoader /opt/serverloader
+cp -R build/install/serverloader /opt/serverloader
 ln -s /opt/serverloader/bin/serverloader /usr/local/bin/serverloader
 ```
 
@@ -109,6 +109,10 @@ serverloader cmd survival say hello           # one command through RCON
 serverloader players survival                 # online list, parsed from list
 serverloader logs survival --lines 100        # logs/latest.log
 serverloader logs survival --follow           # last 200 lines, then tail -f
+serverloader service install survival          # autostart + restart on crash
+serverloader service status survival
+serverloader service list
+serverloader service uninstall survival        # stop and remove the job
 serverloader java install 21
 serverloader cores list                        # catalog: id, status, source
 serverloader cores list --available            # only what can be downloaded right now
@@ -180,6 +184,15 @@ stopped server, disabled RCON, a wrong password and a busy port) and `players` p
 `list`. `logs [--lines N] [--follow]` reads `logs/latest.log`, with a follower that survives a
 missing, rotated or truncated file. RCON is unencrypted and listens on all interfaces: keep the
 port behind a firewall. See [docs/rcon.md](docs/rcon.md).
+
+`service install|status|uninstall|list` registers the server with the native service manager:
+systemd user unit on Linux, launchd agent on macOS, `schtasks` task plus a `.cmd` launcher on Windows.
+The job runs `run` at boot/login, keeps the profile, pins absolute paths (launcher, Java,
+`SERVERLOADER_HOME`), restarts after a crash unless `--no-restart`, and is recorded in `config.json`.
+`--dry-run` prints the unit and writes nothing; a running server is refused unless `--stop`.
+`--system` is Linux/Windows only and needs administrator rights; the tool never calls `sudo`.
+Uninstall stops the job, deletes it and verifies it is gone; stop a managed service with
+`service uninstall`, not `serverloader stop`. See [docs/service.md](docs/service.md).
 
 Java for a run is chosen in this order: `--java`, the requirement of the core, `defaultJava` from
 `config.json`, the newest JDK in `javas/`, then `java` from `PATH`.

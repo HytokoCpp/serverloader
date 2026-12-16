@@ -20,6 +20,7 @@ import picocli.CommandLine.Option;
                   serverloader backup create survival
                   serverloader plugins search lithium
                   serverloader plugins add survival luckperms
+                  serverloader service install survival --profile default
                   serverloader rcon enable survival --stop
                   serverloader cmd survival say hello
                   serverloader logs survival --lines 50
@@ -33,6 +34,7 @@ import picocli.CommandLine.Option;
                 BackupCommand.class,
                 PluginsCommand.class,
                 RconCommand.class,
+                ServiceCommand.class,
                 CmdCommand.class,
                 PlayersCommand.class,
                 LogsCommand.class,
