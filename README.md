@@ -25,7 +25,7 @@ Russian; the code and documentation are in English.
 
 - Java 21 or newer to run the tool. Server JDKs are downloaded by the tool itself.
 - Network access to Mojang, PaperMC, Purpur, Fabric, Forge/NeoForge, Quilt, LegacyFabric,
-  SpigotMC (for BuildTools) and Adoptium APIs. BuildTools also needs `git` in PATH.
+  SpigotMC (for BuildTools), Adoptium and Modrinth APIs. BuildTools also needs `git` in PATH.
 
 ## Build
 
@@ -35,7 +35,7 @@ Russian; the code and documentation are in English.
 build/install/ServerLoader/bin/serverloader --help
 ```
 
-`./gradlew test` runs 174 tests and does not need the network: API responses are checked in under
+`./gradlew test` runs 189 tests and does not need the network: API responses are checked in under
 `src/test/resources/fixtures`. Gradle comes from the wrapper, nothing has to be installed.
 
 ## Install
@@ -98,6 +98,11 @@ serverloader eula accept survival             # if create was called without --a
 serverloader backup create survival --keep 5   # world, configs, plugins, mods in one zip
 serverloader backup list survival
 serverloader backup restore survival 20261216-074622-432.zip
+serverloader plugins search luckperms         # Modrinth search
+serverloader plugins add survival luckperms  # choose the version for the core and verify sha512
+serverloader plugins list survival             # managed vs manually placed files
+serverloader plugins update survival           # old files under .serverloader-plugin-backup/
+serverloader plugins remove survival luckperms
 serverloader java install 21
 serverloader cores list                        # catalog: id, status, source
 serverloader cores list --available            # only what can be downloaded right now
@@ -119,10 +124,11 @@ serverloader doctor                           # java, permissions, disk, ports, 
 └── config.json        {"schema": 1, "defaultJava": 25}
 ```
 
-A server directory holds `server.jar`, `server.json` (core, checksum, profiles), `server.properties`,
-`eula.txt` and `logs/`. During an `update --to` it also temporarily holds `.serverloader-rollback/`
-(previous jars and `server.json`, excluded from backups). `create --dir /srv/mc` puts a server
-outside the home directory.
+A server directory holds `server.jar`, `server.json` (core, checksum, profiles, content),
+`server.properties`, `eula.txt`, `plugins/` or `mods/` and `logs/`. During an `update --to` it also
+temporarily holds `.serverloader-rollback/` (previous jars and `server.json`), and updated plugins
+keep their old file under `.serverloader-plugin-backup/`; both are excluded from backups.
+`create --dir /srv/mc` puts a server outside the home directory.
 
 `adopt <path>` connects a server that was installed by hand. It reads the core and version from the
 folder itself: Forge/NeoForge version directories and `*_args.txt`, `fabric-server-launch.jar` plus
@@ -151,6 +157,14 @@ warning. `--no-backup` is possible but warns that the world may become incompati
 `update <name> --rollback` returns the previous jars and the `core`/`jar` fields, with a backup of the
 current state first. See [docs/update.md](docs/update.md).
 
+`plugins search|add|list|update|remove` uses Modrinth v2 for plugins and mods. `add` picks a loader
+that the core supports (`paper`/`spigot`/`bukkit`, `fabric`/`quilt`, `forge`, `neoforge`,
+`velocity`, `bungeecord`/`waterfall`), filters by the server's game version, verifies the published
+sha512 and writes into `plugins/` or `mods/`. `server.json → content` records each managed file;
+files placed by hand are shown as unmanaged. `update` keeps the previous file in the hidden
+`.serverloader-plugin-backup/`. Writes refuse a running server unless `--stop`; `--dry-run` is
+available for add and update. See [docs/plugins.md](docs/plugins.md).
+
 Java for a run is chosen in this order: `--java`, the requirement of the core, `defaultJava` from
 `config.json`, the newest JDK in `javas/`, then `java` from `PATH`.
 
@@ -173,6 +187,7 @@ Java for a run is chosen in this order: `--java`, the requirement of the core, `
 - PaperMC builds default to the STABLE channel: a fresh game version with only alpha builds is not
   picked by `--version latest` until it has a stable one, `--channel alpha` forces alpha.
 - JDKs: Adoptium Temurin, sha256 check, unpacked into `javas/<major>`.
+- Plugins and mods: Modrinth v2 search/project/version APIs, sha512 check from the version file.
 
 Downloads go to `cache/`, are checked against their checksum when the source publishes one and only
 then atomically replace the jar in the server directory. Sources without published checksums

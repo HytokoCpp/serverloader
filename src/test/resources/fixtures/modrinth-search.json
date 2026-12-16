@@ -1,0 +1,33 @@
+{
+  "hits": [
+    {
+      "project_id": "Vebnzrzj",
+      "project_type": "mod",
+      "all_project_types": ["mod", "plugin"],
+      "slug": "luckperms",
+      "title": "LuckPerms",
+      "description": "A permissions plugin/mod for Minecraft servers.",
+      "categories": ["bukkit", "bungeecord", "fabric", "folia", "forge", "management", "neoforge", "paper", "spigot", "utility", "velocity", "waterfall"],
+      "client_side": "unsupported",
+      "server_side": "required",
+      "downloads": 3274667,
+      "versions": ["1.20.6", "1.21", "26.3", "26.4"]
+    },
+    {
+      "project_id": "gvQqBUqZ",
+      "project_type": "mod",
+      "all_project_types": ["mod"],
+      "slug": "lithium",
+      "title": "Lithium",
+      "description": "No-compromises game logic optimization mod.",
+      "categories": ["fabric", "neoforge", "optimization", "quilt"],
+      "client_side": "optional",
+      "server_side": "optional",
+      "downloads": 151889721,
+      "versions": ["1.21.1", "26.3", "26.4"]
+    }
+  ],
+  "offset": 0,
+  "limit": 2,
+  "total_hits": 2
+}

@@ -1,0 +1,44 @@
+[
+  {
+    "id": "tjCAiB2t",
+    "project_id": "Vebnzrzj",
+    "name": "v5.5.95 (Velocity)",
+    "version_number": "v5.5.95-velocity",
+    "version_type": "release",
+    "game_versions": ["26.3", "26.4"],
+    "loaders": ["velocity"],
+    "date_published": "2026-12-10T20:31:22Z",
+    "files": [
+      {
+        "hashes": {"sha1": "0292545cb03697ef015966956ad0657d6ebca445", "sha512": "1e624bc426cc238b98768938665c3207bfca478f71ff7759dfc975ef0d9eb02b4f25f4ca8d66342178561733455fadd5222f7d3e86d5221fbb57eeb8084760bb"},
+        "url": "https://cdn.modrinth.com/data/Vebnzrzj/versions/tjCAiB2t/LuckPerms-Velocity-5.5.95.jar",
+        "filename": "LuckPerms-Velocity-5.5.95.jar",
+        "primary": true,
+        "size": 1517564
+      }
+    ],
+    "dependencies": []
+  },
+  {
+    "id": "bukkit1",
+    "project_id": "Vebnzrzj",
+    "name": "v5.5.95 (Bukkit)",
+    "version_number": "v5.5.95-bukkit",
+    "version_type": "release",
+    "game_versions": ["26.3", "26.4"],
+    "loaders": ["bukkit", "folia", "paper", "spigot"],
+    "date_published": "2026-12-10T20:31:06Z",
+    "files": [
+      {
+        "hashes": {"sha512": "28ba4b3342c4fe2396e8798ace8a924e61798cef0efbf4547244ba3d5a65864b28ba4b3342c4fe2396e8798ace8a924e61798cef0efbf4547244ba3d5a65864b"},
+        "url": "https://cdn.modrinth.com/data/Vebnzrzj/versions/bukkit1/LuckPerms-Bukkit-5.5.95.jar",
+        "filename": "LuckPerms-Bukkit-5.5.95.jar",
+        "primary": true,
+        "size": 1536000
+      }
+    ],
+    "dependencies": [
+      {"version_id": null, "project_id": "P7dR8mSH", "dependency_type": "required"}
+    ]
+  }
+]

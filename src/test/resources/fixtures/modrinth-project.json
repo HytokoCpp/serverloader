@@ -1,0 +1,12 @@
+{
+  "id": "Vebnzrzj",
+  "slug": "luckperms",
+  "title": "LuckPerms",
+  "project_type": "mod",
+  "all_project_types": ["mod", "plugin"],
+  "client_side": "unsupported",
+  "server_side": "required",
+  "loaders": ["bukkit", "bungeecord", "fabric", "folia", "forge", "neoforge", "paper", "spigot", "velocity", "waterfall"],
+  "game_versions": ["1.20.6", "1.21", "26.3", "26.4"],
+  "downloads": 3276370
+}

@@ -1,5 +1,6 @@
 package io.serverloader.server;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import io.serverloader.cli.ServerLoaderException;
@@ -9,7 +10,9 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -26,6 +29,7 @@ public record ServerManifest(
         Instant updated,
         String defaultProfile,
         Map<String, Profile> profiles,
+        List<Content> content,
         String status) {
 
     public static final int CURRENT_SCHEMA = 1;
@@ -44,8 +48,20 @@ public record ServerManifest(
     public record Jar(String file, String algo, String checksum) {
     }
 
+    /** Установленный Modrinth-контент; файлы руками в этом списке не появляются. */
+    public record Content(String slug, String projectId, String name, String version,
+                          List<String> gameVersions, List<String> loaders, String file,
+                          String sha512, Instant installedAt) {
+
+        public Content {
+            gameVersions = gameVersions == null ? List.of() : List.copyOf(gameVersions);
+            loaders = loaders == null ? List.of() : List.copyOf(loaders);
+        }
+    }
+
     public ServerManifest {
         profiles = profiles == null ? Map.of() : Map.copyOf(profiles);
+        content = content == null ? List.of() : List.copyOf(content);
         defaultProfile = defaultProfile == null || defaultProfile.isBlank() ? Profile.DEFAULT_NAME : defaultProfile;
         if (schema <= 0) {
             schema = CURRENT_SCHEMA;
@@ -66,7 +82,7 @@ public record ServerManifest(
         return new ServerManifest(CURRENT_SCHEMA, MANAGED_BY, name,
                 new Core(coreId, version, build),
                 new Jar(jarFile, "none", ""),
-                now, now, Profile.DEFAULT_NAME, profiles, STATUS_ADOPTED);
+                now, now, Profile.DEFAULT_NAME, profiles, List.of(), STATUS_ADOPTED);
     }
 
     public static ServerManifest create(String name, String coreId, String version, String build,
@@ -77,7 +93,7 @@ public record ServerManifest(
         return new ServerManifest(CURRENT_SCHEMA, MANAGED_BY, name,
                 new Core(coreId, version, build),
                 new Jar(jarFile, algo, checksum),
-                now, now, Profile.DEFAULT_NAME, profiles, STATUS_MANAGED);
+                now, now, Profile.DEFAULT_NAME, profiles, List.of(), STATUS_MANAGED);
     }
 
     public static ServerManifest read(Path file) {
@@ -94,19 +110,19 @@ public record ServerManifest(
 
     public ServerManifest withCore(Core newCore) {
         return new ServerManifest(schema, managedBy, name, newCore, jar, created, Instant.now(),
-                defaultProfile, profiles, status);
+                defaultProfile, profiles, content, status);
     }
 
     public ServerManifest withJar(Jar newJar) {
         return new ServerManifest(schema, managedBy, name, core, newJar, created, Instant.now(),
-                defaultProfile, profiles, status);
+                defaultProfile, profiles, content, status);
     }
 
     public ServerManifest withProfile(String profileName, Profile profile) {
         Map<String, Profile> updated = new LinkedHashMap<>(profiles);
         updated.put(profileName, profile);
         return new ServerManifest(schema, managedBy, name, core, jar, created, Instant.now(),
-                defaultProfile, updated, status);
+                defaultProfile, updated, content, status);
     }
 
     public ServerManifest withoutProfile(String profileName) {
@@ -117,7 +133,7 @@ public record ServerManifest(
             newDefault = updated.keySet().stream().findFirst().orElse(Profile.DEFAULT_NAME);
         }
         return new ServerManifest(schema, managedBy, name, core, jar, created, Instant.now(),
-                newDefault, updated, status);
+                newDefault, updated, content, status);
     }
 
     public ServerManifest withDefaultProfile(String profileName) {
@@ -125,7 +141,12 @@ public record ServerManifest(
             throw new ServerLoaderException("Профиля '" + profileName + "' нет у сервера " + name);
         }
         return new ServerManifest(schema, managedBy, name, core, jar, created, Instant.now(),
-                profileName, profiles, status);
+                profileName, profiles, content, status);
+    }
+
+    public ServerManifest withContent(List<Content> updatedContent) {
+        return new ServerManifest(schema, managedBy, name, core, jar, created, Instant.now(),
+                defaultProfile, profiles, updatedContent, status);
     }
 
     public Profile profile(String requested) {
@@ -178,6 +199,9 @@ public record ServerManifest(
         JsonObject profilesJson = new JsonObject();
         profiles.forEach((key, profile) -> profilesJson.add(key, profile.toJson()));
         json.add("profiles", profilesJson);
+        JsonArray contentJson = new JsonArray();
+        content.forEach(item -> contentJson.add(contentToJson(item)));
+        json.add("content", contentJson);
         return json;
     }
 
@@ -208,6 +232,14 @@ public record ServerManifest(
                 }
             }
         }
+        List<Content> content = new ArrayList<>();
+        if (json.has("content") && json.get("content").isJsonArray()) {
+            for (JsonElement element : json.getAsJsonArray("content")) {
+                if (element != null && element.isJsonObject()) {
+                    content.add(contentFromJson(element.getAsJsonObject()));
+                }
+            }
+        }
         return new ServerManifest(
                 Json.intValue(json, "schema", CURRENT_SCHEMA),
                 managedBy,
@@ -218,7 +250,51 @@ public record ServerManifest(
                 parseInstant(Json.string(json, "updated")),
                 Json.string(json, "defaultProfile"),
                 profiles,
+                content,
                 Json.string(json, "status"));
+    }
+
+    private static JsonObject contentToJson(Content item) {
+        JsonObject json = new JsonObject();
+        json.addProperty("slug", item.slug());
+        json.addProperty("projectId", item.projectId());
+        json.addProperty("name", item.name());
+        json.addProperty("version", item.version());
+        JsonArray gameVersions = new JsonArray();
+        item.gameVersions().forEach(gameVersions::add);
+        json.add("gameVersions", gameVersions);
+        JsonArray loaders = new JsonArray();
+        item.loaders().forEach(loaders::add);
+        json.add("loaders", loaders);
+        json.addProperty("file", item.file());
+        json.addProperty("sha512", item.sha512());
+        json.addProperty("installedAt", item.installedAt() == null ? null : item.installedAt().toString());
+        return json;
+    }
+
+    private static Content contentFromJson(JsonObject json) {
+        return new Content(
+                Json.string(json, "slug"),
+                Json.string(json, "projectId"),
+                Json.string(json, "name"),
+                Json.string(json, "version"),
+                strings(json, "gameVersions"),
+                strings(json, "loaders"),
+                Json.string(json, "file"),
+                Json.string(json, "sha512"),
+                parseInstant(Json.string(json, "installedAt")));
+    }
+
+    private static List<String> strings(JsonObject json, String name) {
+        JsonElement element = json.get(name);
+        if (element == null || !element.isJsonArray()) {
+            return List.of();
+        }
+        List<String> values = new ArrayList<>();
+        for (JsonElement item : element.getAsJsonArray()) {
+            values.add(item.getAsString());
+        }
+        return values;
     }
 
     private static Instant parseInstant(String value) {

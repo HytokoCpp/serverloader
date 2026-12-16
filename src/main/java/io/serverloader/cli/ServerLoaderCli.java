@@ -18,6 +18,8 @@ import picocli.CommandLine.Option;
                   serverloader create survival --core paper --version latest --accept-eula
                   serverloader adopt /srv/mc
                   serverloader backup create survival
+                  serverloader plugins search lithium
+                  serverloader plugins add survival luckperms
                   serverloader run survival
                   serverloader list
                   serverloader java install 21
@@ -26,6 +28,7 @@ import picocli.CommandLine.Option;
                 CreateCommand.class,
                 AdoptCommand.class,
                 BackupCommand.class,
+                PluginsCommand.class,
                 RunCommand.class,
                 StopCommand.class,
                 RestartCommand.class,

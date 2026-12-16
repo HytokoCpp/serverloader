@@ -1,5 +1,8 @@
 package io.serverloader.cli;
 
+import io.serverloader.content.ContentService;
+import io.serverloader.content.Modrinth;
+import io.serverloader.content.ModrinthClient;
 import io.serverloader.home.Config;
 import io.serverloader.home.ServerLoaderHome;
 import io.serverloader.javaenv.Adoptium;
@@ -29,6 +32,8 @@ public final class Services {
     private JavaResolver javaResolver;
     private ServerRegistry registry;
     private ServerInstaller installer;
+    private Modrinth modrinth;
+    private ContentService content;
 
     public Services(Path homeOverride) {
         this.home = homeOverride == null ? ServerLoaderHome.resolve() : ServerLoaderHome.at(homeOverride);
@@ -113,6 +118,20 @@ public final class Services {
             return true;
         }
         return providers().definition(manifest.core().id()).noGui();
+    }
+
+    public Modrinth modrinth() {
+        if (modrinth == null) {
+            modrinth = new ModrinthClient(http());
+        }
+        return modrinth;
+    }
+
+    public ContentService content() {
+        if (content == null) {
+            content = new ContentService(home, modrinth());
+        }
+        return content;
     }
 
     public Adoptium adoptium() {

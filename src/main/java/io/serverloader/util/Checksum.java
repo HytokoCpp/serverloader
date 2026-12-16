@@ -56,6 +56,10 @@ public record Checksum(Algorithm algorithm, String value) {
         return new Checksum(Algorithm.SHA1, value);
     }
 
+    public static Checksum sha512(String value) {
+        return new Checksum(Algorithm.SHA512, value);
+    }
+
     public static Checksum md5(String value) {
         return new Checksum(Algorithm.MD5, value);
     }
